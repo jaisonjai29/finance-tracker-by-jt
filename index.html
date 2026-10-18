@@ -1493,6 +1493,86 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
       <div id="transferList"><div class="empty"><div class="empty-big">🔀</div><div class="empty-title">No transfers yet</div><div class="empty-desc">Move money between accounts</div></div></div>
     </div>
 
+    <!-- ROUGH CASH PLANNER -->
+    <div class="page" id="page-roughcalc">
+      <style>
+        .rc-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+        .rc-chip{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font)}
+        .rc-chip:active{transform:scale(.96)}
+        .rc-chip.on{border-color:var(--accent);color:var(--accent)}
+        .rc-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px}
+        .rc-item-top,.rc-item-bot{display:flex;gap:8px;align-items:center}
+        .rc-item-top{margin-bottom:8px}
+        .rc-sq{flex:0 0 auto;width:42px;height:42px;border-radius:12px;border:1px solid var(--border2);background:var(--card2);font-size:18px;cursor:pointer;color:var(--text)}
+        .rc-sq.on{border-color:var(--accent);background:var(--accent-glow)}
+        .rc-del{color:var(--red)}
+        .rc-line{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:13px;font-weight:600;border-bottom:1px dashed var(--border)}
+        .rc-line:last-child{border-bottom:none}
+        .rc-big{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+        .rc-tl{display:grid;grid-template-columns:54px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--border);font-size:12px;font-weight:600}
+        .rc-tl:last-child{border-bottom:none}
+        .rc-hint{font-size:11px;color:var(--text2);font-weight:600;line-height:1.5;margin-top:8px}
+        .rc-h{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin:16px 0 4px}
+      </style>
+      <div class="sec-head"><div class="sec-title">📝 Rough Cash Planner</div><button class="sec-btn" onclick="rcLoadExample()">✨ Example</button></div>
+      <div style="font-size:12px;color:var(--text3);font-weight:500;line-height:1.5;margin-bottom:12px">Your note &amp; pen. Everything you enter here is <b>saved automatically</b> and stays for next time &mdash; just update the amounts. It never changes your real accounts or transactions.</div>
+
+      <div class="box">
+        <div class="field-label">🏦 Money in account now</div>
+        <input class="field-input" id="rcStart" type="number" inputmode="decimal" placeholder="e.g. 50000" oninput="rcStartChanged()">
+        <button class="rc-chip" style="margin-top:8px" onclick="rcUseAccounts()">Use my cash accounts total (<span id="rcAcctTotal">0</span>)</button>
+        <div class="rc-hint">Credit cards, loans, FD, PPF and investments are left out (cards are handled below).</div>
+      </div>
+
+      <div class="box">
+        <div class="field-label">💳 Credit cards (bill cycle)</div>
+        <div class="rc-hint" style="margin-top:0;margin-bottom:10px">Enter the statement day and due day once. Money already <b>billed</b> is due at the next due date. New spending <b>since the statement</b> is billed next month and due one month later.</div>
+        <div id="rcCards"></div>
+        <div class="rc-chips" style="margin:6px 0 0">
+          <button class="rc-chip" onclick="rcAddCard()">➕ Add card</button>
+          <button class="rc-chip" onclick="rcAddAppCards()">💳 Add my card accounts</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="field-label">➕ Other money coming in / going out</div>
+        <div class="rc-chips">
+          <button class="rc-chip" onclick="rcAdd('out','Rent',true)">🏠 Rent</button>
+          <button class="rc-chip" onclick="rcAdd('in','Salary',true)">💰 Salary</button>
+          <button class="rc-chip" onclick="rcAdd('out','')">🔴 Expense</button>
+          <button class="rc-chip" onclick="rcAdd('in','')">🟢 Income</button>
+          <button class="rc-chip" onclick="rcImportBills()">🔔 Import my unpaid bills</button>
+        </div>
+        <div id="rcList"></div>
+        <div class="rc-hint">🔴/🟢 switches expense or income. Tap 🔁 and pick the date: it repeats every month on that day. If a month is shorter (31st in a 30-day month, February) it uses the last day of that month.</div>
+      </div>
+
+      <div class="box">
+        <div class="field-label">📅 Count only up to (optional)</div>
+        <input class="field-input" id="rcUntil" type="date" oninput="rcUntilChanged()">
+        <div class="rc-chips" style="margin:8px 0 0">
+          <button class="rc-chip" onclick="rcSetUntil('m0')">This month end</button>
+          <button class="rc-chip" onclick="rcSetUntil('m1')">Next month end</button>
+          <button class="rc-chip" onclick="rcSetUntil('')">Everything</button>
+        </div>
+        <div class="field-label" style="margin-top:14px">🔁 Show monthly repeats for</div>
+        <div class="rc-chips" id="rcMonths" style="margin:0">
+          <button class="rc-chip" data-m="1" onclick="rcSetMonths(1)">This month</button>
+          <button class="rc-chip" data-m="2" onclick="rcSetMonths(2)">2 months</button>
+          <button class="rc-chip" data-m="3" onclick="rcSetMonths(3)">3 months</button>
+          <button class="rc-chip" data-m="6" onclick="rcSetMonths(6)">6 months</button>
+        </div>
+        <div class="rc-hint">Items due after this date are shown but not counted &mdash; handy so a card bill due in 2 months does not hide what you have to pay now.</div>
+      </div>
+
+      <div class="box" id="rcResult"></div>
+      <div class="rc-chips">
+        <button class="rc-chip" onclick="rcClearOneTime()">🧹 Clear one-time items</button>
+        <button class="rc-chip" style="color:var(--red)" onclick="rcClear()">🗑️ Clear everything</button>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+
     <!-- DEBT PAYOFF COUNTDOWN -->
     <div class="page" id="page-debtcountdown">
       <div class="sec-head"><div class="sec-title">⏱️ Debt Payoff</div></div>
@@ -1950,6 +2030,10 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
         <div class="set-sec-title">🧰 Tools & Calculators</div>
         <div class="set-row" onclick="showPage('assets')">
           <div class="set-row-left"><span class="set-row-icon">💼</span><div><div class="set-row-label">Assets & Portfolio</div><div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:2px">View investments, import demat CSV</div></div></div>
+          <div class="set-row-right">Open ▶</div>
+        </div>
+        <div class="set-row" onclick="showPage('roughcalc')">
+          <div class="set-row-left"><span class="set-row-icon">📝</span><div><div class="set-row-label">Rough Cash Planner</div><div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:2px">Balance + bills + income = what is left?</div></div></div>
           <div class="set-row-right">Open ▶</div>
         </div>
         <div class="set-row" onclick="showPage('goals')">
@@ -11979,6 +12063,7 @@ PAGE_TITLES['emergency']='🆘 Emergency Fund';
 PAGE_TITLES['trends']='📊 Spending Trends';
 PAGE_TITLES['reports']='📋 Reports';
 PAGE_TITLES['sharecard']='🎴 Summary Card';
+PAGE_TITLES['roughcalc']='📝 Rough Planner';
 
 // showPage extension — add new page hooks
 var _origShowPage=showPage;
@@ -11992,6 +12077,7 @@ showPage=function(id){
   if(id==='trends'){renderSpendingTrends();}
   if(id==='reports'){setReportPreset('thisMonth',document.querySelector('.chip.on'));generateForecast();renderNetWorthTimelineReport();}
   if(id==='sharecard'){refreshShareCard();}
+  if(id==='roughcalc'){rcRender();}
 };
 
 // ── showModal extension for transfer ──
@@ -13942,5 +14028,291 @@ initGoogleDrive();
   </div>
 </div>
 
+<script>
+// ══════════ ROUGH CASH PLANNER ══════════
+// Scratchpad only: never touches real accounts or transactions.
+// Amounts are stored in base currency (like the rest of the app) and shown in the current currency.
+function rcPlan(){
+  if(!state.roughPlan||typeof state.roughPlan!=='object') state.roughPlan={};
+  var p=state.roughPlan;
+  if(!Array.isArray(p.items)) p.items=[];
+  if(!Array.isArray(p.cards)) p.cards=[];
+  if(typeof p.until!=='string') p.until='';
+  if(!(p.months>=1)) p.months=3;
+  if(p.start===undefined) p.start=null;
+  return p;
+}
+var _rcSaveT=null;
+function rcSave(){ clearTimeout(_rcSaveT); _rcSaveT=setTimeout(function(){try{saveState();}catch(e){}},400); }
+function rcRate(){ return state.currencyRate||1; }
+function rcSym(){ return state.currSymbol||'₹'; }
+function rcMoney(n){ return rcSym()+fmtFull(Math.abs(n)); }
+function rcSigned(n){ return (n<0?'−':'')+rcMoney(n); }
+function rcToInput(v){ return Math.round(cv(v)*100)/100; }
+function rcNewId(){ return Date.now()+Math.floor(Math.random()*100000); }
+
+// ── date helpers (local dates) ──
+function rcPad(n){ return String(n).padStart(2,'0'); }
+function rcIso(d){ return d.getFullYear()+'-'+rcPad(d.getMonth()+1)+'-'+rcPad(d.getDate()); }
+function rcToday(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+function rcDay(y,m,d){ var base=new Date(y,m,1); var last=new Date(base.getFullYear(),base.getMonth()+1,0).getDate(); return new Date(base.getFullYear(),base.getMonth(),Math.min(Math.max(d,1),last)); }
+function rcNextMonthly(day){ var t=rcToday(); var c=rcDay(t.getFullYear(),t.getMonth(),day); if(c<t) c=rcDay(t.getFullYear(),t.getMonth()+1,day); return c; }
+function rcLastStmt(S){ var t=rcToday(); var c=rcDay(t.getFullYear(),t.getMonth(),S); if(c>t) c=rcDay(t.getFullYear(),t.getMonth()-1,S); return c; }
+function rcNextStmt(S){ var t=rcToday(); var c=rcDay(t.getFullYear(),t.getMonth(),S); if(c<=t) c=rcDay(t.getFullYear(),t.getMonth()+1,S); return c; }
+function rcDueAfter(st,D){ var c=rcDay(st.getFullYear(),st.getMonth(),D); if(c<=st) c=rcDay(st.getFullYear(),st.getMonth()+1,D); return c; }
+function rcShort(d){
+  var dt=(typeof d==='string')?new Date(d+'T00:00:00'):d;
+  var o={day:'numeric',month:'short'}; if(dt.getFullYear()!==rcToday().getFullYear()) o.year='2-digit';
+  return dt.toLocaleDateString('en-IN',o);
+}
+// Card dates: billed → next due; unbilled → billed at next statement, due after that
+function rcCardDates(c){
+  var S=parseInt(c.stmtDay), D=parseInt(c.dueDay);
+  if(!(S>=1&&S<=31&&D>=1&&D<=31)) return null;
+  var last=rcLastStmt(S), nxt=rcNextStmt(S);
+  return {billedDue:rcDueAfter(last,D), nextStmt:nxt, unbilledDue:rcDueAfter(nxt,D)};
+}
+
+// ── accounts ──
+var RC_NOT_CASH=['Credit Card','Loan Account','Fixed Deposit','PPF Account','Investment / Demat'];
+function rcCashTotal(){ return (state.accounts||[]).reduce(function(s,a){return RC_NOT_CASH.indexOf(a.type)>-1?s:s+(a.balance||0);},0); }
+function rcOwed(c){ var a=c.acctId?(state.accounts||[]).find(function(x){return String(x.id)===String(c.acctId);}):null; return a?Math.max(0,-(a.balance||0)):null; }
+
+// ── effective items (plain items + monthly repeats + card-derived lines) ──
+// Monthly repeats: anchor day comes from the picked date (or old saved day). Each month uses that
+// anchor day, clamped to the month length (31st -> 30th in 30-day months, 28/29 in February).
+function rcAnchor(it){ if(it.date) return parseInt(it.date.slice(8,10))||0; return parseInt(it.mday)||0; }
+function rcRepeatDates(it){
+  var a=rcAnchor(it); if(!a) return [];
+  var p=rcPlan(), t=rcToday(), curIdx=t.getFullYear()*12+t.getMonth(), idx=curIdx;
+  if(it.date){ var d0=new Date(it.date+'T00:00:00'); idx=Math.max(curIdx,d0.getFullYear()*12+d0.getMonth()); }
+  var horizon=p.until?new Date(p.until+'T00:00:00'):new Date(t.getFullYear(),t.getMonth()+p.months,0);
+  var out=[];
+  for(var n=0;n<80;n++,idx++){
+    var d=rcDay(Math.floor(idx/12),idx%12,a);
+    if(d>horizon) break;
+    if(d>=t) out.push(rcIso(d));
+  }
+  return out;
+}
+function rcEffective(){
+  var p=rcPlan(), out=[];
+  p.items.forEach(function(it){
+    if(!it.amt) return;
+    if(it.monthly){
+      var ds=rcRepeatDates(it);
+      if(!rcAnchor(it)) out.push({type:it.type,label:it.label||'',amt:it.amt,date:'',monthly:true});
+      ds.forEach(function(d){ out.push({type:it.type,label:it.label||'',amt:it.amt,date:d,monthly:true}); });
+    } else out.push({type:it.type,label:it.label||'',amt:it.amt,date:it.date||'',monthly:false});
+  });
+  p.cards.forEach(function(c){
+    var nm=c.name||'Card', dt=rcCardDates(c);
+    if(c.billed>0) out.push({type:'out',label:'💳 '+nm+' — billed',amt:c.billed,date:dt?rcIso(dt.billedDue):'',monthly:false});
+    if(c.unbilled>0) out.push({type:'out',label:'💳 '+nm+' — new spends',amt:c.unbilled,date:dt?rcIso(dt.unbilledDue):'',monthly:false});
+  });
+  return out;
+}
+// ── render ──
+function rcRender(){
+  var p=rcPlan();
+  var st=document.getElementById('rcStart'); if(st) st.value=(p.start===null)?'':rcToInput(p.start);
+  var un=document.getElementById('rcUntil'); if(un) un.value=p.until||'';
+  var at=document.getElementById('rcAcctTotal'); if(at) at.textContent=rcSigned(cv(rcCashTotal()));
+  rcRenderCards(); rcRenderList(); rcRenderMonths(); rcUpdateResult();
+}
+function rcRenderCards(){
+  var p=rcPlan(), el=document.getElementById('rcCards'); if(!el) return;
+  if(!p.cards.length){ el.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;font-weight:600;padding:6px 0 10px">No card added yet.</div>'; return; }
+  el.innerHTML=p.cards.map(function(c){
+    var owed=rcOwed(c), id=c.id;
+    var h='<div class="rc-item">'+
+      '<div class="rc-item-top"><input class="field-input" type="text" placeholder="Card name (e.g. HDFC)" value="'+escHtml(c.name||'')+'" oninput="rcCardEdit('+id+',\'name\',this.value)">'+
+      '<button class="rc-sq rc-del" onclick="rcDelCard('+id+')">✕</button></div>'+
+      '<div class="field-row" style="margin-bottom:8px"><div><div class="field-label">Statement day</div><input class="field-input" type="number" inputmode="numeric" min="1" max="31" placeholder="e.g. 15" value="'+(c.stmtDay||'')+'" oninput="rcCardEdit('+id+',\'stmtDay\',this.value)"></div>'+
+      '<div><div class="field-label">Due day</div><input class="field-input" type="number" inputmode="numeric" min="1" max="31" placeholder="e.g. 3" value="'+(c.dueDay||'')+'" oninput="rcCardEdit('+id+',\'dueDay\',this.value)"></div></div>'+
+      '<div class="field-row"><div><div class="field-label">Already billed</div><input class="field-input" type="number" inputmode="decimal" placeholder="0" value="'+(c.billed?rcToInput(c.billed):'')+'" oninput="rcCardEdit('+id+',\'billed\',this.value)"></div>'+
+      '<div><div class="field-label">Spent since statement</div><input class="field-input" type="number" inputmode="decimal" placeholder="0" value="'+(c.unbilled?rcToInput(c.unbilled):'')+'" oninput="rcCardEdit('+id+',\'unbilled\',this.value)"></div></div>'+
+      '<div class="rc-hint" id="rcCH'+id+'"></div>';
+    if(owed!==null) h+='<div class="rc-hint">App shows '+rcMoney(cv(owed))+' owed on this card. <button class="rc-chip" style="padding:4px 10px" onclick="rcCardFill('+id+',\'billed\')">Use as billed</button> <button class="rc-chip" style="padding:4px 10px" onclick="rcCardFill('+id+',\'unbilled\')">Use as unbilled</button></div>';
+    return h+'</div>';
+  }).join('');
+  p.cards.forEach(function(c){ rcCardHint(c.id); });
+}
+function rcCardHint(id){
+  var c=rcPlan().cards.find(function(x){return x.id===id;}), el=document.getElementById('rcCH'+id); if(!c||!el) return;
+  var d=rcCardDates(c);
+  el.innerHTML=d?('Billed amount → pay by <b>'+rcShort(d.billedDue)+'</b><br>New spends → billed on '+rcShort(d.nextStmt)+', pay by <b>'+rcShort(d.unbilledDue)+'</b>'):'Enter statement day and due day to see the pay dates.';
+}
+function rcRepHtml(it){
+  if(!it.monthly) return '';
+  var a=rcAnchor(it);
+  if(!a) return '🔁 Pick the date — it will repeat every month on that day.';
+  var ds=rcRepeatDates(it).slice(0,4).map(rcShort).join(', ');
+  return '🔁 Repeats every month on day '+a+' (shorter months use their last day).'+(ds?'<br>Next: <b>'+ds+'</b>':'');
+}
+function rcRepHint(id){ var it=rcFind(id), el=document.getElementById('rcRH'+id); if(it&&el) el.innerHTML=rcRepHtml(it); }
+function rcRenderList(){
+  var p=rcPlan(), el=document.getElementById('rcList'); if(!el) return;
+  if(!p.items.length){ el.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;font-weight:600;padding:10px 0">Nothing added yet. Tap a button above.</div>'; return; }
+  el.innerHTML=p.items.map(function(it){
+    var isIn=it.type==='in', m=!!it.monthly;
+    var dv=it.date||'';
+    if(m&&!dv&&it.mday) dv=rcIso(rcNextMonthly(parseInt(it.mday)));
+    return '<div class="rc-item"><div class="rc-item-top">'+
+      '<button class="rc-sq" onclick="rcToggle('+it.id+')" title="Expense / income">'+(isIn?'🟢':'🔴')+'</button>'+
+      '<input class="field-input" type="text" placeholder="'+(isIn?'Income name':'Expense name')+'" value="'+escHtml(it.label||'')+'" oninput="rcEdit('+it.id+',\'label\',this.value)">'+
+      '<button class="rc-sq'+(m?' on':'')+'" onclick="rcMonthly('+it.id+')" title="Repeat every month">🔁</button></div>'+
+      '<div class="rc-item-bot">'+
+      '<input class="field-input" type="number" inputmode="decimal" placeholder="Amount" value="'+(it.amt?rcToInput(it.amt):'')+'" oninput="rcEdit('+it.id+',\'amt\',this.value)">'+
+      '<input class="field-input" type="date" value="'+escHtml(dv)+'" oninput="rcEdit('+it.id+',\'date\',this.value)">'+
+      '<button class="rc-sq rc-del" onclick="rcDelete('+it.id+')">✕</button></div>'+
+      (m?'<div class="rc-hint" id="rcRH'+it.id+'">'+rcRepHtml(Object.assign({},it,{date:dv}))+'</div>':'')+'</div>';
+  }).join('');
+}
+// ── item actions ──
+function rcAdd(type,label,monthly){
+  var it={id:rcNewId(),type:type,label:label||'',amt:0,date:''};
+  if(monthly) it.monthly=true;
+  rcPlan().items.push(it); rcSave(); rcRenderList(); rcUpdateResult();
+  var rows=document.querySelectorAll('#rcList .rc-item'), last=rows[rows.length-1];
+  if(last){ var ins=last.querySelectorAll('input'); if(ins[1]) ins[1].focus(); }
+}
+function rcFind(id){ return rcPlan().items.find(function(x){return x.id===id;}); }
+function rcEdit(id,f,v){
+  var it=rcFind(id); if(!it) return;
+  if(f==='amt'){ var n=parseFloat(v); it.amt=isNaN(n)?0:n/rcRate(); }
+  else if(f==='date'){ it.date=v; if(it.monthly) it.mday=parseInt((v||'').slice(8,10))||''; }
+  else it[f]=v;
+  rcSave(); if(f==='date') rcRepHint(id); rcUpdateResult();
+}
+function rcToggle(id){ var it=rcFind(id); if(!it) return; it.type=(it.type==='in'?'out':'in'); rcSave(); rcRenderList(); rcUpdateResult(); }
+function rcMonthly(id){
+  var it=rcFind(id); if(!it) return;
+  it.monthly=!it.monthly;
+  if(it.monthly){ if(it.date) it.mday=parseInt(it.date.slice(8,10))||''; }
+  else if(!it.date&&it.mday){ it.date=rcIso(rcNextMonthly(parseInt(it.mday))); }
+  rcSave(); rcRenderList(); rcUpdateResult();
+}
+function rcDelete(id){ var p=rcPlan(); p.items=p.items.filter(function(x){return x.id!==id;}); rcSave(); rcRenderList(); rcUpdateResult(); }
+
+// ── card actions ──
+function rcAddCard(extra){
+  var c={id:rcNewId(),name:'',stmtDay:'',dueDay:'',billed:0,unbilled:0};
+  if(extra) for(var k in extra) c[k]=extra[k];
+  rcPlan().cards.push(c); rcSave(); rcRenderCards(); rcUpdateResult();
+}
+function rcAddAppCards(){
+  var p=rcPlan(), n=0;
+  (state.accounts||[]).filter(function(a){return a.type==='Credit Card';}).forEach(function(a){
+    if(p.cards.some(function(c){return String(c.acctId)===String(a.id);})) return;
+    p.cards.push({id:rcNewId(),name:a.name||'Credit Card',stmtDay:'',dueDay:'',billed:0,unbilled:0,acctId:a.id}); n++;
+  });
+  rcSave(); rcRenderCards(); rcUpdateResult();
+  showToast(n?('Added '+n+' card'+(n>1?'s':'')+' — fill the statement & due day'):'No credit card accounts found in the app',n?'green':'yellow');
+}
+function rcCardEdit(id,f,v){
+  var c=rcPlan().cards.find(function(x){return x.id===id;}); if(!c) return;
+  if(f==='billed'||f==='unbilled'){ var n=parseFloat(v); c[f]=isNaN(n)?0:n/rcRate(); }
+  else if(f==='stmtDay'||f==='dueDay'){ var d=parseInt(v); c[f]=(d>=1&&d<=31)?d:''; }
+  else c[f]=v;
+  rcSave(); rcCardHint(id); rcUpdateResult();
+}
+function rcCardFill(id,f){
+  var c=rcPlan().cards.find(function(x){return x.id===id;}); if(!c) return;
+  var o=rcOwed(c); if(o===null) return; c[f]=o; rcSave(); rcRenderCards(); rcUpdateResult();
+}
+function rcDelCard(id){ var p=rcPlan(); p.cards=p.cards.filter(function(x){return x.id!==id;}); rcSave(); rcRenderCards(); rcUpdateResult(); }
+
+// ── top-level actions ──
+function rcStartChanged(){
+  var v=document.getElementById('rcStart').value, n=parseFloat(v);
+  rcPlan().start=(v===''||isNaN(n))?null:n/rcRate(); rcSave(); rcUpdateResult();
+}
+function rcUseAccounts(){
+  var t=rcCashTotal(); rcPlan().start=t;
+  document.getElementById('rcStart').value=rcToInput(t); rcSave(); rcUpdateResult();
+  showToast('Started with your cash accounts total','green');
+}
+function rcUntilChanged(){ rcPlan().until=document.getElementById('rcUntil').value||''; rcSave(); rcUpdateResult(); }
+function rcSetUntil(mode){
+  var t=rcToday(), v='';
+  if(mode==='m0') v=rcIso(new Date(t.getFullYear(),t.getMonth()+1,0));
+  if(mode==='m1') v=rcIso(new Date(t.getFullYear(),t.getMonth()+2,0));
+  rcPlan().until=v; document.getElementById('rcUntil').value=v; rcSave(); rcUpdateResult();
+}
+function rcImportBills(){
+  var p=rcPlan(), added=0, now=new Date();
+  (state.bills||[]).forEach(function(b){
+    if(b.paid) return;
+    if(p.items.some(function(x){return x.srcBill===b.id;})) return;
+    var d=rcDay(now.getFullYear(),now.getMonth(),parseInt(b.dueDay)||1);
+    p.items.push({id:rcNewId(),type:'out',label:b.name||'Bill',amt:b.amt||0,date:rcIso(d),srcBill:b.id}); added++;
+  });
+  rcSave(); rcRenderList(); rcUpdateResult();
+  showToast(added?('Added '+added+' unpaid bill'+(added>1?'s':'')):'No unpaid bills to add',added?'green':'yellow');
+}
+function rcClearOneTime(){
+  var p=rcPlan(), keep=p.items.filter(function(i){return i.monthly;});
+  if(keep.length===p.items.length){ showToast('No one-time items to clear','yellow'); return; }
+  if(!confirm('Remove one-time items? Monthly (🔁) items and cards stay.')) return;
+  p.items=keep; rcSave(); rcRenderList(); rcUpdateResult();
+}
+function rcClear(){
+  if(!confirm('Clear the whole rough plan including cards? (Your real accounts are not affected)')) return;
+  state.roughPlan={start:null,items:[],cards:[],until:''}; rcSave(); rcRender();
+}
+function rcLoadExample(){
+  var p=rcPlan();
+  if((p.items.length||p.cards.length||p.start)&&!confirm('Replace your current rough plan with a sample?')) return;
+  var r=rcRate();
+  state.roughPlan={start:50000/r,until:'',months:3,items:[
+    {id:rcNewId(),type:'out',label:'Rent',amt:8000/r,date:rcIso(rcNextMonthly(5)),monthly:true,mday:5},
+    {id:rcNewId(),type:'in',label:'Salary',amt:30000/r,date:rcIso(rcNextMonthly(31)),monthly:true,mday:31}
+  ],cards:[{id:rcNewId(),name:'Sample card',stmtDay:15,dueDay:3,billed:30000/r,unbilled:10000/r}]};
+  rcSave(); rcRender(); showToast('Sample loaded — change the numbers to yours','blue');
+}
+function rcSetMonths(n){ rcPlan().months=n; rcSave(); rcRenderMonths(); rcRenderList(); rcUpdateResult(); }
+function rcRenderMonths(){
+  var m=rcPlan().months;
+  document.querySelectorAll('#rcMonths .rc-chip').forEach(function(b){ b.classList.toggle('on',parseInt(b.getAttribute('data-m'))===m); });
+}
+// ── result ──
+function rcUpdateResult(){
+  var el=document.getElementById('rcResult'); if(!el) return;
+  var p=rcPlan(), eff=rcEffective();
+  var start=p.start||0, until=p.until||'';
+  if(p.start===null&&!eff.length){ el.innerHTML='<div style="text-align:center;color:var(--text3);font-size:12px;font-weight:600;padding:10px 0">Your result will show here.</div>'; return; }
+  var counted=[], later=[];
+  eff.forEach(function(it){ (until&&it.date&&it.date>until?later:counted).push(it); });
+  var inc=0,out=0;
+  counted.forEach(function(it){ if(it.type==='in') inc+=it.amt; else out+=it.amt; });
+  var left=start+inc-out, ok=left>=0, col=ok?'var(--green)':'var(--red)';
+  var h='<div class="rc-h" style="margin-top:0">Result'+(until?' (up to '+rcShort(until)+')':'')+'</div>';
+  h+='<div class="rc-big" style="color:'+col+'">'+rcSigned(cv(left))+'</div>';
+  h+='<div style="font-size:13px;font-weight:700;color:'+col+';margin:6px 0 12px">'+(ok?'✅ Yes, it works — you will have '+rcMoney(cv(left))+' left.':'⚠️ Not enough — you are short by '+rcMoney(cv(-left))+'.')+'</div>';
+  h+='<div class="rc-line"><span>🏦 Money now</span><span>'+rcMoney(cv(start))+'</span></div>';
+  h+='<div class="rc-line"><span>🔴 Total going out</span><span style="color:var(--red)">− '+rcMoney(cv(out))+'</span></div>';
+  h+='<div class="rc-line"><span>🟢 Total coming in</span><span style="color:var(--green)">+ '+rcMoney(cv(inc))+'</span></div>';
+  if(inc>0){ var ni=start-out; h+='<div class="rc-line"><span>If income does NOT arrive</span><span style="color:'+(ni>=0?'var(--green)':'var(--red)')+'">'+rcSigned(cv(ni))+'</span></div>'; }
+  var dated=counted.filter(function(i){return i.date;}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
+  var undated=counted.filter(function(i){return !i.date;});
+  if(dated.length){
+    var run=start, minV=start, minLbl='';
+    h+='<div class="rc-h">Day by day</div>';
+    h+='<div class="rc-tl"><span style="color:var(--text3)">Now</span><span>Starting balance</span><span>'+rcSigned(cv(start))+'</span></div>';
+    dated.concat(undated).forEach(function(it){
+      run+=(it.type==='in'?1:-1)*it.amt; if(run<minV){minV=run;minLbl=it.label||'item';}
+      h+='<div class="rc-tl"><span style="color:var(--text3)">'+(it.date?rcShort(it.date):'any day')+'</span><span>'+(it.type==='in'?'🟢 ':'🔴 ')+escHtml(it.label||'(no name)')+' <span style="color:'+(it.type==='in'?'var(--green)':'var(--red)')+'">'+(it.type==='in'?'+':'−')+rcMoney(cv(it.amt))+'</span></span><span style="color:'+(run>=0?'var(--text)':'var(--red)')+'">'+rcSigned(cv(run))+'</span></div>';
+    });
+    if(minV<0) h+='<div class="rc-hint" style="color:var(--yellow);font-weight:700">⚠️ Balance goes below zero (lowest '+rcSigned(cv(minV))+') around "'+escHtml(minLbl)+'". Check whether income arrives before this expense.</div>';
+  }
+  if(later.length){
+    later.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
+    h+='<div class="rc-h">Later — not counted</div>';
+    later.forEach(function(it){ h+='<div class="rc-tl" style="opacity:.7"><span style="color:var(--text3)">'+rcShort(it.date)+'</span><span>'+(it.type==='in'?'🟢 ':'🔴 ')+escHtml(it.label||'(no name)')+'</span><span>'+(it.type==='in'?'+':'−')+rcMoney(cv(it.amt))+'</span></div>'; });
+  }
+  el.innerHTML=h;
+}
+</script>
 </body>
 </html>
