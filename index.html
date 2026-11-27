@@ -1302,6 +1302,16 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
         </div>
       </div>
 
+      <!-- COMMITMENTS PLAN -->
+      <div class="box" id="wealthCommitBox">
+        <div style="font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+          <span>📌 COMMITMENTS PLAN</span>
+          <button onclick="openCommitModal()" style="background:rgba(79,142,247,0.12);color:var(--accent);border:1.5px solid rgba(79,142,247,0.3);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0">➕ Add</button>
+        </div>
+        <div id="wealthCommitSummary"></div>
+        <div id="wealthCommitRows"></div>
+      </div>
+
       <!-- HEALTH SCORE -->
       <div class="box" id="wealthHealthBox">
         <div style="font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:12px">💯 Financial Health Score</div>
@@ -2319,6 +2329,21 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
   </div>
 </div>
 
+<!-- COMMITMENT MODAL -->
+<div class="modal-bg" id="commitModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="cmModalTitle">📌 New Commitment</div>
+    <div class="field"><div class="field-label">📝 Commitment Name</div><input type="text" class="field-input" id="cmName" placeholder="e.g. Insurance premium, Rent deposit"></div>
+    <div class="field"><div class="field-label">💰 Amount</div><input type="number" inputmode="decimal" class="field-input" id="cmAmount" placeholder="0"></div>
+    <div class="field"><div class="field-label">📅 Target Date</div><input type="date" class="field-input" id="cmDate" oninput="updateCommitPreview()" onchange="updateCommitPreview()"><div id="cmPreview" style="font-size:12px;font-weight:800;margin-top:6px;color:var(--text3)"></div></div>
+    <div class="field"><div class="field-label">🐷 Saved So Far <span style="font-size:10px;color:var(--text3);font-weight:700">(optional)</span></div><input type="number" inputmode="decimal" class="field-input" id="cmSaved" placeholder="0"></div>
+    <div class="field"><div class="field-label">🗒️ Note <span style="font-size:10px;color:var(--text3);font-weight:700">(optional)</span></div><input type="text" class="field-input" id="cmNote" placeholder="e.g. pay from salary account"></div>
+    <button class="btn-go" id="cmSaveBtn" onclick="saveCommitment()">✅ Add Commitment</button>
+    <button class="btn-cancel" onclick="closeModal('commitModal')">Cancel</button>
+  </div>
+</div>
+
 <!-- ASSET MODAL -->
 <div class="modal-bg" id="assetModal">
   <div class="modal">
@@ -3268,7 +3293,7 @@ function selectProfile(id){
   setActiveProfileId(id);
   _currentProfileId=id;
   // Reset state to defaults then load profile data
-  Object.assign(state,{pin:'0000',fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',transactions:[],goals:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{},familyMembers:['Self'],isLoggedIn:false,userName:'',userEmail:'',lastRecurCheck:'',driveConnected:false,driveEmail:'',drivePassword:'',lastSync:''});
+  Object.assign(state,{pin:'0000',fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',transactions:[],goals:[],commitments:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{},familyMembers:['Self'],isLoggedIn:false,userName:'',userEmail:'',lastRecurCheck:'',driveConnected:false,driveEmail:'',drivePassword:'',lastSync:''});
   loadState();
   applyTheme(state.theme);
   applyFont(state.font);
@@ -3403,7 +3428,7 @@ function saveProfile(){
   } else {
     var newId='p_'+Date.now();
     // Fresh minimal state — no copy of existing data
-    var fresh={pin:pinVal,fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',transactions:[],goals:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{},familyMembers:['Self'],currentMonth:new Date().getMonth(),currentYear:new Date().getFullYear(),isLoggedIn:false,userName:'',userEmail:'',lastRecurCheck:'',driveConnected:false,driveEmail:'',drivePassword:'',lastSync:''};
+    var fresh={pin:pinVal,fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',transactions:[],goals:[],commitments:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{},familyMembers:['Self'],currentMonth:new Date().getMonth(),currentYear:new Date().getFullYear(),isLoggedIn:false,userName:'',userEmail:'',lastRecurCheck:'',driveConnected:false,driveEmail:'',drivePassword:'',lastSync:''};
     // Write ONLY to the profile key — no ft_v5 write here
     try{ localStorage.setItem(getProfileStateKey(newId),JSON.stringify(fresh)); }catch(e){
       errEl.textContent='Storage full — please export a backup and clear data first';
@@ -3435,7 +3460,7 @@ function deleteProfile(id){
   if(id===_currentProfileId){
     setActiveProfileId(profiles[0].id);
     _currentProfileId=profiles[0].id;
-    Object.assign(state,{pin:'0000',transactions:[],goals:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{}});
+    Object.assign(state,{pin:'0000',transactions:[],goals:[],commitments:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{}});
     loadState();
     applyTheme(state.theme); applyFont(state.font);
     initApp();
@@ -3475,7 +3500,7 @@ function switchToProfile(id){
   saveState();
   setActiveProfileId(id);
   _currentProfileId=id;
-  Object.assign(state,{pin:'0000',fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',transactions:[],goals:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{},familyMembers:['Self'],isLoggedIn:false,userName:'',userEmail:'',lastRecurCheck:'',driveConnected:false,driveEmail:'',drivePassword:'',lastSync:''});
+  Object.assign(state,{pin:'0000',fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',transactions:[],goals:[],commitments:[],assets:[],liabilities:[],budgets:{},bills:[],accounts:[],recurring:[],allocTargets:{},familyMembers:['Self'],isLoggedIn:false,userName:'',userEmail:'',lastRecurCheck:'',driveConnected:false,driveEmail:'',drivePassword:'',lastSync:''});
   loadState();
   applyTheme(state.theme); applyFont(state.font); updateCurrSymbols();
   initApp(); renderProfilesList();
@@ -3488,7 +3513,7 @@ function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 // ======== STATE ========
 let state={
   pin:'0000',fpEnabled:false,theme:'dark',font:'system',currency:'INR',currSymbol:'₹',lang:'en',currencyRate:1,baseCurrency:'INR',amtFormat:'short',
-  transactions:[],goals:[],assets:[],liabilities:[],
+  transactions:[],goals:[],commitments:[],assets:[],liabilities:[],
   budgets:{},monthlyBudgets:{},bills:[],accounts:[],recurring:[],
   allocTargets:{},allocTargetsEnabled:false,billsResetMonth:'',
   familyMembers:['Self','Spouse','Child 1','Child 2','Parents'],
@@ -3559,6 +3584,7 @@ function loadState(){
   if(!Array.isArray(state.assets)) state.assets=[];
   if(!Array.isArray(state.transactions)) state.transactions=[];
   if(!Array.isArray(state.goals)) state.goals=[];
+  if(!Array.isArray(state.commitments)) state.commitments=[];
   if(!state.budgets||typeof state.budgets!=='object') state.budgets={};
   if(!state.monthlyBudgets||typeof state.monthlyBudgets!=='object') state.monthlyBudgets={};
   // Migrate legacy flat budgets into monthlyBudgets for current month if not yet done
@@ -3754,7 +3780,7 @@ function updateDataSizeDisplay(){
   }
 }
 // ── Data size breakdown (tap "Data Size" in Settings): income / expense / transfers / other ──
-var _DS_LABELS={accounts:'Accounts',assets:'Assets',liabilities:'Loans & debts',goals:'Goals',bills:'Bills',recurring:'Recurring',budgets:'Budgets',monthlyBudgets:'Monthly budgets',monthClosings:'Month closings',familyMembers:'Family members',allocTargets:'Allocation targets',flexLoans:'Flexible loans'};
+var _DS_LABELS={accounts:'Accounts',assets:'Assets',liabilities:'Loans & debts',goals:'Goals',commitments:'Commitments',bills:'Bills',recurring:'Recurring',budgets:'Budgets',monthlyBudgets:'Monthly budgets',monthClosings:'Month closings',familyMembers:'Family members',allocTargets:'Allocation targets',flexLoans:'Flexible loans'};
 var _dsOtherOpen=false;
 function _dsBytes(v){try{return new Blob([JSON.stringify(v)]).size;}catch(e){return 0;}}
 function getDataSizeBreakdown(){
@@ -10338,7 +10364,7 @@ function _doSignoutAndClear(){
   // Wipe all user data
   var pin=state.pin;
   Object.assign(state,{
-    transactions:[],goals:[],assets:[],liabilities:[],bills:[],accounts:[],
+    transactions:[],goals:[],commitments:[],assets:[],liabilities:[],bills:[],accounts:[],
     recurring:[],budgets:{},allocTargets:{},
     isLoggedIn:false,userName:'',userEmail:'',
     driveConnected:false,driveEmail:'',drivePassword:'',lastSync:'',
@@ -10705,7 +10731,7 @@ function loadFromCloud(){
           transactions:mergedTx
         };
         Object.assign(state, base, keep);
-        ['liabilities','bills','accounts','recurring','assets','goals'].forEach(function(k){
+        ['liabilities','bills','accounts','recurring','assets','goals','commitments'].forEach(function(k){
           var localArr=localSnapshot[k]||[];
           var driveArr=imported[k]||[];
           state[k]=driveArr.length>=localArr.length?driveArr:localArr;
@@ -11136,6 +11162,7 @@ function _applyImport(imported){
   if(!state.assets)state.assets=[];
   if(!state.transactions)state.transactions=[];
   if(!state.goals)state.goals=[];
+  if(!Array.isArray(state.commitments))state.commitments=[];
   saveState();
   applyTheme(state.theme);
   applyFont(state.font);
@@ -11150,7 +11177,7 @@ function clearData(){
       const pin=state.pin;
       const dp=state.drivePassword;
       const de=state.driveEmail;
-      Object.assign(state,{transactions:[],goals:[],assets:[],liabilities:[],bills:[],accounts:[],recurring:[],budgets:{},isLoggedIn:false,userName:'',userEmail:'',pin,drivePassword:dp,driveEmail:de,driveConnected:state.driveConnected});
+      Object.assign(state,{transactions:[],goals:[],commitments:[],assets:[],liabilities:[],bills:[],accounts:[],recurring:[],budgets:{},isLoggedIn:false,userName:'',userEmail:'',pin,drivePassword:dp,driveEmail:de,driveConnected:state.driveConnected});
       saveState();
       initApp();
       showToast('Data cleared.','yellow');
@@ -11722,6 +11749,7 @@ function renderWealth(){
   renderWealthSection('acct');
   renderWealthSection('liab');
   renderWealthSection('goal');
+  renderWealthCommitments();
 
   // Health score
   renderWealthHealth(netWorth,totalAssets,totalLiab,totalAccts);
@@ -11775,6 +11803,8 @@ function exportWealth(){
   state.liabilities.forEach(l=>{txt+=`  ${l.name} (${l.type}): ${state.currSymbol}${fmt(cv(l.remaining))} remaining${l.emi?' | EMI: '+state.currSymbol+fmt(cv(l.emi))+'/mo':''}\n`;});
   txt+=`\nGOALS\n${'-'.repeat(30)}\n`;
   state.goals.forEach(g=>{const pct=Math.min(100,Math.round(g.current/g.target*100));txt+=`  ${g.icon} ${g.name}: ${state.currSymbol}${fmt(cv(g.current))} / ${state.currSymbol}${fmt(cv(g.target))} (${pct}%)\n`;});
+  txt+=`\nCOMMITMENTS\n${'-'.repeat(30)}\n`;
+  (state.commitments||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(c=>{txt+=`  ${c.done?'[done] ':''}${c.name}: ${state.currSymbol}${fmt(cv(c.amount))} by ${formatDate(c.date)} (${cmDaysLeftInfo(c.date).text})\n`;});
   const blob=new Blob([txt],{type:'text/plain'});
   const filename='wealth-statement-'+new Date().toISOString().split('T')[0]+'.txt';
   const ok=triggerDownload(blob,filename);
@@ -11886,9 +11916,182 @@ function formatTxTime(t){if(!t)return '';try{const[h,m]=t.split(':');const hr=pa
   });
 })();
 
+// ======== COMMITMENTS PLAN (short-term) ========
+// Days-left rule: < 30 days -> days | 30 days up to 12 months -> months | 12+ months -> years + months + days
+function cmDaysLeft(dateStr){
+  var p=String(dateStr).split('-');
+  var t=Date.UTC(+p[0],+p[1]-1,+p[2]);
+  var n=new Date();
+  var today=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());
+  return Math.round((t-today)/86400000);
+}
+function cmDaysLeftInfo(dateStr){
+  var days=cmDaysLeft(dateStr);
+  var pl=function(n,w){return n+' '+w+(n===1?'':'s');};
+  if(days<0)return{days:days,text:'Overdue by '+pl(-days,'day'),short:pl(-days,'day')+' late',level:'over'};
+  if(days===0)return{days:0,text:'Due today',short:'Today',level:'urgent'};
+  if(days<30)return{days:days,text:pl(days,'day')+' left',short:pl(days,'day'),level:days<=7?'urgent':'soon'};
+  var n=new Date(),p=String(dateStr).split('-');
+  var y2=+p[0],m2=+p[1],d2=+p[2];
+  var months=(y2-n.getFullYear())*12+(m2-(n.getMonth()+1));
+  var rd=d2-n.getDate();
+  if(rd<0){months--;rd+=new Date(y2,m2-1,0).getDate();}
+  if(months<1){months=1;rd=0;}
+  var txt;
+  if(months<12){txt=pl(months,'month');}
+  else{
+    var yr=Math.floor(months/12),mo=months%12;
+    txt=pl(yr,'year')+(mo?' '+pl(mo,'month'):'')+(rd?' '+pl(rd,'day'):'');
+  }
+  return{days:days,text:txt+' left',short:txt,level:'later',exact:pl(days,'day')};
+}
+function _cmColor(level){return level==='over'||level==='urgent'?'var(--red)':level==='soon'?'var(--yellow)':'var(--green)';}
+function updateCommitPreview(){
+  var el=document.getElementById('cmPreview');if(!el)return;
+  var v=document.getElementById('cmDate').value;
+  if(!v){el.textContent='';return;}
+  var i=cmDaysLeftInfo(v);
+  el.style.color=_cmColor(i.level);
+  el.textContent='⏳ '+i.text+(i.exact?' ('+i.exact+')':'');
+}
+function openCommitModal(id){
+  var m=document.getElementById('commitModal');
+  var today=_localToday();
+  var dt=document.getElementById('cmDate');
+  dt.min=today;
+  var c=id?(state.commitments||[]).find(function(x){return x.id===id;}):null;
+  m.dataset.editId=c?String(c.id):'';
+  document.getElementById('cmModalTitle').textContent=c?'✏️ Edit Commitment':'📌 New Commitment';
+  document.getElementById('cmSaveBtn').textContent=c?'💾 Save Changes':'✅ Add Commitment';
+  document.getElementById('cmName').value=c?c.name:'';
+  document.getElementById('cmAmount').value=c?parseFloat(cv(c.amount).toFixed(2)):'';
+  dt.value=c?c.date:'';
+  if(c&&c.date<today)dt.removeAttribute('min');
+  document.getElementById('cmSaved').value=c&&c.saved?parseFloat(cv(c.saved).toFixed(2)):'';
+  document.getElementById('cmNote').value=c&&c.note?c.note:'';
+  updateCommitPreview();
+  showModal('commitModal');
+}
+function saveCommitment(){
+  var m=document.getElementById('commitModal');
+  var name=document.getElementById('cmName').value.trim();
+  var amt=parseFloat(document.getElementById('cmAmount').value);
+  var date=document.getElementById('cmDate').value;
+  var saved=parseFloat(document.getElementById('cmSaved').value||'0')||0;
+  var note=document.getElementById('cmNote').value.trim();
+  if(!name||!amt||amt<=0){showToast('Enter commitment name and amount','yellow');return;}
+  if(!date){showToast('Pick a target date','yellow');return;}
+  if(saved<0){showToast('Saved amount cannot be negative','yellow');return;}
+  var rate=state.currencyRate||1;
+  var editId=m.dataset.editId;
+  var existing=editId?(state.commitments||[]).find(function(x){return String(x.id)===editId;}):null;
+  if(date<_localToday()&&!(existing&&existing.date===date)){showToast('Target date cannot be in the past','yellow');return;}
+  if(!Array.isArray(state.commitments))state.commitments=[];
+  var amtINR=amt/rate,savedINR=Math.min(saved/rate,amtINR);
+  if(existing){
+    existing.name=name;existing.amount=amtINR;existing.date=date;existing.saved=savedINR;existing.note=note;
+    if(existing.done&&savedINR<amtINR)existing.done=false;
+  }else{
+    state.commitments.push({id:Date.now(),name:name,amount:amtINR,date:date,saved:savedINR,note:note,done:false,created:_localToday()});
+  }
+  saveState();closeModal('commitModal');renderWealthCommitments();
+  showToast(existing?'Commitment updated':'Commitment added','green');
+}
+function deleteCommitment(id){
+  customConfirm('🗑️','Delete Commitment','This cannot be undone.',function(){
+    state.commitments=(state.commitments||[]).filter(function(c){return c.id!==id;});
+    saveState();renderWealthCommitments();
+  });
+}
+function addToCommitment(id){
+  var c=(state.commitments||[]).find(function(x){return x.id===id;});if(!c)return;
+  var v=parseFloat(prompt('Amount saved for "'+c.name+'" (in '+state.currency+'):'));
+  if(!v||v<=0)return;
+  c.saved=Math.min(c.amount,(c.saved||0)+v/(state.currencyRate||1));
+  if(c.saved>=c.amount)c.done=true;
+  saveState();renderWealthCommitments();
+}
+function toggleCommitmentDone(id){
+  var c=(state.commitments||[]).find(function(x){return x.id===id;});if(!c)return;
+  c.done=!c.done;
+  if(c.done)c.saved=c.amount;
+  saveState();renderWealthCommitments();
+}
+function renderWealthCommitments(){
+  var rowsEl=document.getElementById('wealthCommitRows');
+  var sumEl=document.getElementById('wealthCommitSummary');
+  if(!rowsEl)return;
+  var sym=state.currSymbol;
+  var list=(state.commitments||[]).slice();
+  if(!list.length){
+    if(sumEl)sumEl.innerHTML='';
+    rowsEl.innerHTML='<div class="empty" style="padding:10px"><div class="empty-desc">No commitments yet — tap ➕ Add to plan your next payment</div></div>';
+    return;
+  }
+  var active=list.filter(function(c){return !c.done;}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));});
+  var done=list.filter(function(c){return c.done;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+  var remOf=function(c){return Math.max(0,(c.amount||0)-(c.saved||0));};
+  var pending=active.reduce(function(s,c){return s+remOf(c);},0);
+  var in30=active.filter(function(c){return cmDaysLeft(c.date)<=30;}).reduce(function(s,c){return s+remOf(c);},0);
+  var overdue=active.filter(function(c){return cmDaysLeft(c.date)<0;});
+  var cash=(state.accounts||[]).reduce(function(s,a){return s+(a.balance||0);},0);
+  var hasAcct=(state.accounts||[]).length>0;
+  var h='';
+  if(active.length){
+    var nxt=active[0],ni=cmDaysLeftInfo(nxt.date);
+    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
+      +'<div style="background:var(--bg3);border-radius:12px;padding:10px"><div style="font-size:10px;font-weight:800;color:var(--text3);letter-spacing:1px">STILL TO PAY</div><div style="font-family:var(--font);font-size:17px;font-weight:700;color:var(--accent)">'+sym+fmt(cv(pending))+'</div><div style="font-size:10px;font-weight:700;color:var(--text3)">'+active.length+' pending</div></div>'
+      +'<div style="background:var(--bg3);border-radius:12px;padding:10px"><div style="font-size:10px;font-weight:800;color:var(--text3);letter-spacing:1px">NEXT DUE</div><div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escHtml(nxt.name)+'</div><div style="font-size:11px;font-weight:800;color:'+_cmColor(ni.level)+'">'+ni.short+'</div></div>'
+      +'</div>';
+    if(hasAcct&&in30>0){
+      var ok=cash>=in30;
+      h+='<div style="font-size:11px;font-weight:800;padding:8px 10px;border-radius:10px;margin-bottom:10px;background:'+(ok?'rgba(34,197,94,0.12)':'rgba(255,69,105,0.12)')+';color:'+(ok?'var(--green)':'var(--red)')+'">'
+        +(ok?'✅ Due within 30 days: '+sym+fmt(cv(in30))+' — covered by your account balance':'⚠️ Due within 30 days: '+sym+fmt(cv(in30))+' — short by '+sym+fmt(cv(in30-Math.max(0,cash))))
+        +'</div>';
+    }
+    if(overdue.length)h+='<div style="font-size:11px;font-weight:800;padding:8px 10px;border-radius:10px;margin-bottom:10px;background:rgba(255,69,105,0.12);color:var(--red)">⏰ '+overdue.length+' overdue — edit the date or mark as done</div>';
+  }
+  if(sumEl)sumEl.innerHTML=h;
+  var btn='border-radius:8px;padding:8px 4px;font-size:11px;font-weight:900;cursor:pointer;flex:1;white-space:nowrap';
+  var card=function(c){
+    var i=cmDaysLeftInfo(c.date),col=c.done?'var(--text3)':_cmColor(i.level);
+    var rem=remOf(c),saved=c.saved||0;
+    var pct=c.amount>0?Math.min(100,Math.round(saved/c.amount*100)):0;
+    var plan='';
+    if(!c.done&&rem>0&&i.days>0){
+      var per,unit;
+      if(i.days<=14){per=rem/i.days;unit='day';}
+      else if(i.days<=84){per=rem/(i.days/7);unit='week';}
+      else{per=rem/(i.days/30.4375);unit='month';}
+      plan='<div style="font-size:11px;font-weight:800;color:var(--accent);margin-top:6px">💡 Set aside '+sym+fmt(cv(per))+' / '+unit+' to be ready</div>';
+    }else if(!c.done&&rem>0&&i.days<=0){
+      plan='<div style="font-size:11px;font-weight:800;color:var(--red);margin-top:6px">💡 '+sym+fmt(cv(rem))+' still needed now</div>';
+    }
+    return '<div style="border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;'+(c.done?'opacity:0.65':'')+'">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'
+        +'<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:900;'+(c.done?'text-decoration:line-through;':'')+'word-break:break-word">'+escHtml(c.name)+'</div>'
+        +'<div style="font-family:var(--font);font-size:16px;font-weight:700;margin-top:2px">'+sym+fmt(cv(c.amount))+'</div>'
+        +'<div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:2px">📅 '+formatDate(c.date)+(c.note?' · '+escHtml(c.note):'')+'</div></div>'
+        +'<div style="text-align:right;flex-shrink:0"><div style="font-size:15px;font-weight:900;color:'+col+'">'+(c.done?'✅ Done':i.short)+'</div>'
+        +(!c.done?'<div style="font-size:10px;font-weight:700;color:var(--text3)">'+(i.level==='over'?'overdue':i.level==='urgent'&&i.days===0?'due':'left')+(i.exact?' · '+i.exact:'')+'</div>':'')+'</div>'
+      +'</div>'
+      +(saved>0?'<div class="goal-bar" style="margin-top:8px"><div class="goal-fill" style="width:'+pct+'%"></div></div><div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:4px">'+sym+fmt(cv(saved))+' saved · '+(rem>0?sym+fmt(cv(rem))+' to go':'fully covered')+'</div>':'')
+      +plan
+      +'<div style="display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
+        +'<button onclick="openCommitModal('+c.id+')" style="'+btn+';background:rgba(68,138,255,0.12);color:var(--blue);border:1px solid rgba(68,138,255,0.3)">✏️ Edit</button>'
+        +(c.done?'':'<button onclick="addToCommitment('+c.id+')" style="'+btn+';background:rgba(34,197,94,0.12);color:var(--green);border:1px solid rgba(34,197,94,0.3)">➕ Saved</button>')
+        +'<button onclick="toggleCommitmentDone('+c.id+')" style="'+btn+';background:var(--bg3);color:var(--text2);border:1px solid var(--border2)">'+(c.done?'↩️ Reopen':'✅ Done')+'</button>'
+        +'<button onclick="deleteCommitment('+c.id+')" style="'+btn+';background:rgba(255,69,105,0.12);color:var(--red);border:1px solid rgba(255,69,105,0.3)">🗑️</button>'
+      +'</div></div>';
+  };
+  var out=active.map(card).join('');
+  if(done.length)out+='<div style="font-size:10px;font-weight:900;letter-spacing:2px;color:var(--text3);margin:4px 0 8px">COMPLETED ('+done.length+')</div>'+done.map(card).join('');
+  rowsEl.innerHTML=out;
+}
+
 // ======== SERVICE WORKER — Network-first, versioned cache ========
 // ── Version stamp: change this string on every release to force SW update ──
-var BUILD = 'ft-build-20261010-v23';
+var BUILD = 'ft-build-20261127-v24';
 
 (function(){
   if(!('serviceWorker' in navigator)) return;
@@ -13649,16 +13852,36 @@ initGoogleDrive();
     <!-- Timeline -->
     <div style="display:flex;flex-direction:column;gap:0">
 
-      <!-- v23 LATEST -->
+      <!-- v24 LATEST -->
       <div style="display:flex;gap:14px;padding-bottom:20px">
         <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0">
-          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;box-shadow:0 0 14px var(--accent-glow);flex-shrink:0">23</div>
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;box-shadow:0 0 14px var(--accent-glow);flex-shrink:0">24</div>
           <div style="width:2px;flex:1;background:linear-gradient(to bottom,var(--accent),transparent);margin-top:6px;min-height:24px"></div>
         </div>
         <div style="flex:1;padding-top:6px">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
-            <span style="font-size:13px;font-weight:800;color:var(--text)">v23 — 10 Oct 2026</span>
+            <span style="font-size:13px;font-weight:800;color:var(--text)">v24 — 27 Nov 2026</span>
             <span style="font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:2px 8px;border-radius:20px">LATEST</span>
+          </div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.8">
+            📌 <b style="color:var(--text)">Commitments Plan</b> — new section in Wealth, right after Saving Goals; add a commitment with name, amount and target date, and edit or delete it any time<br>
+            ⏳ <b style="color:var(--text)">Smart days-left countdown</b> — under 30 days shows days, 30 days to 12 months shows months, 12 months and above shows years + months + days; overdue and due-today are flagged in red<br>
+            💡 <b style="color:var(--text)">Saving plan per commitment</b> — shows how much to set aside per day, week or month to be ready on time, with optional "saved so far" progress, ➕ Saved, ✅ Done / Reopen and a note<br>
+            ✅ <b style="color:var(--text)">Affordability check</b> — summary of total still to pay, next due commitment, and whether payments due in the next 30 days are covered by your account balance<br>
+            🔄 <b style="color:var(--text)">Backup, sync &amp; export</b> — commitments are included in backups, Drive sync, restore, Data Size breakdown and the Wealth Statement export
+          </div>
+        </div>
+      </div>
+
+      <!-- v23 -->
+      <div style="display:flex;gap:14px;padding-bottom:20px">
+        <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--bg3);border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--text2);flex-shrink:0">23</div>
+          <div style="width:2px;flex:1;background:var(--border2);margin-top:6px;min-height:24px"></div>
+        </div>
+        <div style="flex:1;padding-top:6px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+            <span style="font-size:13px;font-weight:800;color:var(--text)">v23 — 10 Oct 2026</span>
           </div>
           <div style="font-size:12px;color:var(--text2);line-height:1.8">
             🛠️ <b style="color:var(--text)">Custom categories &amp; income sources fix</b> — names like Cashback or Dividend no longer get silently renamed to Refund / Passive Income on app open; the old-name migration now runs once and skips your own custom names<br>
@@ -13961,7 +14184,7 @@ initGoogleDrive();
     </div><!-- /timeline -->
 
     <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);text-align:center;color:var(--text3);font-size:11px;font-weight:700;letter-spacing:1px">
-      Current build: <span id="modalBuildLabel" style="color:var(--accent)">v23 — 10 Oct 2026</span>
+      Current build: <span id="modalBuildLabel" style="color:var(--accent)">v24 — 27 Nov 2026</span>
     </div>
     <button class="btn-cancel" onclick="closeModal('buildHistoryModal')" style="width:100%;margin-top:14px">✕ Close</button>
   </div>
