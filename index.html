@@ -1305,14 +1305,16 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
       <!-- COMMITMENTS PLAN -->
       <div class="box" id="wealthCommitBox">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <div onclick="toggleCommitSection()" style="flex:1;min-width:0;cursor:pointer;font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:6px">
-            <span id="cmSecChev" style="font-size:12px">▾</span><span>📌 COMMITMENTS</span>
-            <span id="cmCountBadge" style="font-size:10px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--text3)"></span>
+          <div onclick="toggleCommitSection()" style="flex:1;min-width:0;cursor:pointer;font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:6px;white-space:nowrap">
+            <span id="cmSecChev" style="font-size:12px;width:12px;text-align:center;flex-shrink:0">▾</span><span>📌 COMMITMENTS</span>
           </div>
-          <button id="cmAllBtn" onclick="toggleAllCommitCards()" style="display:none;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap">Expand all</button>
-          <button onclick="openCommitModal()" style="background:rgba(79,142,247,0.12);color:var(--accent);border:1.5px solid rgba(79,142,247,0.3);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">➕ Add</button>
+          <button onclick="openCommitModal()" style="flex-shrink:0;background:rgba(79,142,247,0.12);color:var(--accent);border:1.5px solid rgba(79,142,247,0.3);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0;white-space:nowrap">➕ Add</button>
         </div>
-        <div id="wealthCommitBody" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;min-height:26px">
+          <span id="cmCountBadge" style="font-size:11px;font-weight:800;color:var(--text3);letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0"></span>
+          <button id="cmAllBtn" onclick="toggleAllCommitCards()" style="display:none;flex-shrink:0;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;letter-spacing:0;text-transform:none">Expand all</button>
+        </div>
+        <div id="wealthCommitBody" style="margin-top:10px">
           <div id="wealthCommitSummary"></div>
           <div id="wealthCommitRows"></div>
         </div>
@@ -12130,7 +12132,7 @@ function renderWealthCommitments(){
   var overdue=active.filter(function(c){return cmDaysLeft(c.date)<0;});
   var cash=(state.accounts||[]).reduce(function(s,a){return s+(a.balance||0);},0);
   var hasAcct=(state.accounts||[]).length>0;
-  if(badge)badge.textContent='· '+active.length+' pending'+(done.length?' · '+done.length+' done':'');
+  if(badge)badge.textContent=active.length+' pending'+(done.length?' · '+done.length+' done':'');
   var h='';
   if(active.length){
     var nxt=active[0],ni=cmDaysLeftInfo(nxt.date);
