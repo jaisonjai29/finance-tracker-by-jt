@@ -1304,12 +1304,18 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
 
       <!-- COMMITMENTS PLAN -->
       <div class="box" id="wealthCommitBox">
-        <div style="font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
-          <span>📌 COMMITMENTS PLAN</span>
-          <button onclick="openCommitModal()" style="background:rgba(79,142,247,0.12);color:var(--accent);border:1.5px solid rgba(79,142,247,0.3);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0">➕ Add</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div onclick="toggleCommitSection()" style="flex:1;min-width:0;cursor:pointer;font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:6px">
+            <span id="cmSecChev" style="font-size:12px">▾</span><span>📌 COMMITMENTS</span>
+            <span id="cmCountBadge" style="font-size:10px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--text3)"></span>
+          </div>
+          <button id="cmAllBtn" onclick="toggleAllCommitCards()" style="display:none;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap">Expand all</button>
+          <button onclick="openCommitModal()" style="background:rgba(79,142,247,0.12);color:var(--accent);border:1.5px solid rgba(79,142,247,0.3);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer">➕ Add</button>
         </div>
-        <div id="wealthCommitSummary"></div>
-        <div id="wealthCommitRows"></div>
+        <div id="wealthCommitBody" style="margin-top:12px">
+          <div id="wealthCommitSummary"></div>
+          <div id="wealthCommitRows"></div>
+        </div>
       </div>
 
       <!-- HEALTH SCORE -->
@@ -2341,6 +2347,24 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
     <div class="field"><div class="field-label">🗒️ Note <span style="font-size:10px;color:var(--text3);font-weight:700">(optional)</span></div><input type="text" class="field-input" id="cmNote" placeholder="e.g. pay from salary account"></div>
     <button class="btn-go" id="cmSaveBtn" onclick="saveCommitment()">✅ Add Commitment</button>
     <button class="btn-cancel" onclick="closeModal('commitModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- COMMITMENT SAVINGS MODAL -->
+<div class="modal-bg" id="commitSaveModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🐷 Add Savings</div>
+    <div id="cmsInfo" style="background:var(--bg3);border-radius:14px;padding:12px;margin-bottom:14px"></div>
+    <div class="field"><div class="field-label">💰 Amount to add</div><input type="number" inputmode="decimal" class="field-input" id="cmsAmount" placeholder="0" oninput="updateCommitSavePreview()"></div>
+    <div style="display:flex;gap:8px;margin:-4px 0 12px">
+      <div class="chip" onclick="setCommitSaveQuick(0.25)" style="flex:1;text-align:center">25%</div>
+      <div class="chip" onclick="setCommitSaveQuick(0.5)" style="flex:1;text-align:center">50%</div>
+      <div class="chip" onclick="setCommitSaveQuick(1)" style="flex:1;text-align:center">Full</div>
+    </div>
+    <div id="cmsPreview" style="font-size:12px;font-weight:800;color:var(--text3);margin-bottom:14px;min-height:18px"></div>
+    <button class="btn-go" onclick="saveCommitSave()">✅ Save</button>
+    <button class="btn-cancel" onclick="closeModal('commitSaveModal')">Cancel</button>
   </div>
 </div>
 
@@ -12003,13 +12027,48 @@ function deleteCommitment(id){
     saveState();renderWealthCommitments();
   });
 }
+function _cmRemaining(c){return Math.max(0,(c.amount||0)-(c.saved||0));}
 function addToCommitment(id){
   var c=(state.commitments||[]).find(function(x){return x.id===id;});if(!c)return;
-  var v=parseFloat(prompt('Amount saved for "'+c.name+'" (in '+state.currency+'):'));
-  if(!v||v<=0)return;
+  var m=document.getElementById('commitSaveModal');
+  m.dataset.cid=String(id);
+  var sym=state.currSymbol;
+  var pct=c.amount>0?Math.min(100,Math.round((c.saved||0)/c.amount*100)):0;
+  document.getElementById('cmsInfo').innerHTML=
+    '<div style="font-size:14px;font-weight:900;margin-bottom:6px;word-break:break-word">'+escHtml(c.name)+'</div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text3)"><span>Target</span><span style="color:var(--text)">'+sym+fmt(cv(c.amount))+'</span></div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text3);margin-top:3px"><span>Saved so far</span><span style="color:var(--green)">'+sym+fmt(cv(c.saved||0))+' ('+pct+'%)</span></div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text3);margin-top:3px"><span>Still needed</span><span style="color:var(--yellow)">'+sym+fmt(cv(_cmRemaining(c)))+'</span></div>';
+  document.getElementById('cmsAmount').value='';
+  updateCommitSavePreview();
+  showModal('commitSaveModal');
+  setTimeout(function(){var i=document.getElementById('cmsAmount');if(i)i.focus();},120);
+}
+function setCommitSaveQuick(frac){
+  var c=(state.commitments||[]).find(function(x){return String(x.id)===document.getElementById('commitSaveModal').dataset.cid;});if(!c)return;
+  document.getElementById('cmsAmount').value=parseFloat((cv(_cmRemaining(c))*frac).toFixed(2));
+  updateCommitSavePreview();
+}
+function updateCommitSavePreview(){
+  var el=document.getElementById('cmsPreview');if(!el)return;
+  var c=(state.commitments||[]).find(function(x){return String(x.id)===document.getElementById('commitSaveModal').dataset.cid;});
+  var v=parseFloat(document.getElementById('cmsAmount').value);
+  if(!c||!v||v<=0){el.textContent='';return;}
+  var add=v/(state.currencyRate||1);
+  var ns=Math.min(c.amount,(c.saved||0)+add);
+  var rem=Math.max(0,c.amount-ns),pct=c.amount>0?Math.round(ns/c.amount*100):0;
+  el.style.color=rem<=0?'var(--green)':'var(--accent)';
+  el.textContent=rem<=0?'🎉 Fully covered — will be marked done':'➡️ New saved '+state.currSymbol+fmt(cv(ns))+' ('+pct+'%) · '+state.currSymbol+fmt(cv(rem))+' to go';
+}
+function saveCommitSave(){
+  var m=document.getElementById('commitSaveModal');
+  var c=(state.commitments||[]).find(function(x){return String(x.id)===m.dataset.cid;});if(!c)return;
+  var v=parseFloat(document.getElementById('cmsAmount').value);
+  if(!v||v<=0){showToast('Enter an amount to add','yellow');return;}
   c.saved=Math.min(c.amount,(c.saved||0)+v/(state.currencyRate||1));
   if(c.saved>=c.amount)c.done=true;
-  saveState();renderWealthCommitments();
+  saveState();closeModal('commitSaveModal');renderWealthCommitments();
+  showToast(c.done?'🎉 Commitment fully covered':'Savings added','green');
 }
 function toggleCommitmentDone(id){
   var c=(state.commitments||[]).find(function(x){return x.id===id;});if(!c)return;
@@ -12017,25 +12076,61 @@ function toggleCommitmentDone(id){
   if(c.done)c.saved=c.amount;
   saveState();renderWealthCommitments();
 }
+var _cmOpen={},_cmSecOpen=true,_cmDoneOpen=false;
+function _cmApplyToggleUI(){
+  var all=(state.commitments||[]).filter(function(c){return !c.done;});
+  var btn=document.getElementById('cmAllBtn');
+  if(btn){
+    btn.style.display=(all.length>1&&_cmSecOpen)?'inline-block':'none';
+    btn.textContent=all.every(function(c){return _cmOpen[c.id];})?'Collapse all':'Expand all';
+  }
+}
+function toggleCommitSection(){
+  _cmSecOpen=!_cmSecOpen;
+  document.getElementById('wealthCommitBody').style.display=_cmSecOpen?'block':'none';
+  document.getElementById('cmSecChev').textContent=_cmSecOpen?'▾':'▸';
+  _cmApplyToggleUI();
+}
+function toggleCommitCard(id){
+  _cmOpen[id]=!_cmOpen[id];
+  var b=document.getElementById('cmBody_'+id),ch=document.getElementById('cmChev_'+id);
+  if(b)b.style.display=_cmOpen[id]?'block':'none';
+  if(ch)ch.textContent=_cmOpen[id]?'▾':'▸';
+  _cmApplyToggleUI();
+}
+function toggleAllCommitCards(){
+  var act=(state.commitments||[]).filter(function(c){return !c.done;});
+  var open=!act.every(function(c){return _cmOpen[c.id];});
+  act.forEach(function(c){_cmOpen[c.id]=open;});
+  renderWealthCommitments();
+}
+function toggleCommitDoneList(){_cmDoneOpen=!_cmDoneOpen;renderWealthCommitments();}
 function renderWealthCommitments(){
   var rowsEl=document.getElementById('wealthCommitRows');
   var sumEl=document.getElementById('wealthCommitSummary');
   if(!rowsEl)return;
   var sym=state.currSymbol;
   var list=(state.commitments||[]).slice();
+  var bodyEl=document.getElementById('wealthCommitBody');
+  if(bodyEl)bodyEl.style.display=_cmSecOpen?'block':'none';
+  var chEl=document.getElementById('cmSecChev');if(chEl)chEl.textContent=_cmSecOpen?'▾':'▸';
+  var badge=document.getElementById('cmCountBadge');
   if(!list.length){
+    if(badge)badge.textContent='';
     if(sumEl)sumEl.innerHTML='';
     rowsEl.innerHTML='<div class="empty" style="padding:10px"><div class="empty-desc">No commitments yet — tap ➕ Add to plan your next payment</div></div>';
+    _cmApplyToggleUI();
     return;
   }
   var active=list.filter(function(c){return !c.done;}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));});
   var done=list.filter(function(c){return c.done;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
-  var remOf=function(c){return Math.max(0,(c.amount||0)-(c.saved||0));};
+  var remOf=_cmRemaining;
   var pending=active.reduce(function(s,c){return s+remOf(c);},0);
   var in30=active.filter(function(c){return cmDaysLeft(c.date)<=30;}).reduce(function(s,c){return s+remOf(c);},0);
   var overdue=active.filter(function(c){return cmDaysLeft(c.date)<0;});
   var cash=(state.accounts||[]).reduce(function(s,a){return s+(a.balance||0);},0);
   var hasAcct=(state.accounts||[]).length>0;
+  if(badge)badge.textContent='· '+active.length+' pending'+(done.length?' · '+done.length+' done':'');
   var h='';
   if(active.length){
     var nxt=active[0],ni=cmDaysLeftInfo(nxt.date);
@@ -12057,36 +12152,46 @@ function renderWealthCommitments(){
     var i=cmDaysLeftInfo(c.date),col=c.done?'var(--text3)':_cmColor(i.level);
     var rem=remOf(c),saved=c.saved||0;
     var pct=c.amount>0?Math.min(100,Math.round(saved/c.amount*100)):0;
+    var open=!!_cmOpen[c.id];
     var plan='';
     if(!c.done&&rem>0&&i.days>0){
       var per,unit;
       if(i.days<=14){per=rem/i.days;unit='day';}
       else if(i.days<=84){per=rem/(i.days/7);unit='week';}
       else{per=rem/(i.days/30.4375);unit='month';}
-      plan='<div style="font-size:11px;font-weight:800;color:var(--accent);margin-top:6px">💡 Set aside '+sym+fmt(cv(per))+' / '+unit+' to be ready</div>';
+      plan='<div style="font-size:11px;font-weight:800;color:var(--accent);margin-top:8px">💡 Set aside '+sym+fmt(cv(per))+' / '+unit+' to be ready</div>';
     }else if(!c.done&&rem>0&&i.days<=0){
-      plan='<div style="font-size:11px;font-weight:800;color:var(--red);margin-top:6px">💡 '+sym+fmt(cv(rem))+' still needed now</div>';
+      plan='<div style="font-size:11px;font-weight:800;color:var(--red);margin-top:8px">💡 '+sym+fmt(cv(rem))+' still needed now</div>';
     }
-    return '<div style="border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;'+(c.done?'opacity:0.65':'')+'">'
-      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'
-        +'<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:900;'+(c.done?'text-decoration:line-through;':'')+'word-break:break-word">'+escHtml(c.name)+'</div>'
-        +'<div style="font-family:var(--font);font-size:16px;font-weight:700;margin-top:2px">'+sym+fmt(cv(c.amount))+'</div>'
-        +'<div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:2px">📅 '+formatDate(c.date)+(c.note?' · '+escHtml(c.note):'')+'</div></div>'
-        +'<div style="text-align:right;flex-shrink:0"><div style="font-size:15px;font-weight:900;color:'+col+'">'+(c.done?'✅ Done':i.short)+'</div>'
-        +(!c.done?'<div style="font-size:10px;font-weight:700;color:var(--text3)">'+(i.level==='over'?'overdue':i.level==='urgent'&&i.days===0?'due':'left')+(i.exact?' · '+i.exact:'')+'</div>':'')+'</div>'
+    return '<div style="border:1.5px solid var(--border);border-radius:14px;margin-bottom:8px;overflow:hidden;'+(c.done?'opacity:0.7':'')+'">'
+      +'<div onclick="toggleCommitCard('+c.id+')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer">'
+        +'<div style="width:4px;align-self:stretch;min-height:34px;border-radius:2px;background:'+col+';flex-shrink:0"></div>'
+        +'<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+(c.done?'text-decoration:line-through':'')+'">'+escHtml(c.name)+'</div>'
+        +'<div style="font-family:var(--font);font-size:13px;font-weight:700;color:var(--text2);margin-top:1px">'+sym+fmt(cv(c.amount))+'</div></div>'
+        +'<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:900;color:'+col+'">'+(c.done?'✅ Done':i.short)+'</div>'
+        +(!c.done?'<div style="font-size:10px;font-weight:700;color:var(--text3)">'+(i.level==='over'?'overdue':i.days===0?'due':'left')+'</div>':'')+'</div>'
+        +'<span id="cmChev_'+c.id+'" style="color:var(--text3);font-size:13px;width:12px;text-align:center">'+(open?'▾':'▸')+'</span>'
       +'</div>'
-      +(saved>0?'<div class="goal-bar" style="margin-top:8px"><div class="goal-fill" style="width:'+pct+'%"></div></div><div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:4px">'+sym+fmt(cv(saved))+' saved · '+(rem>0?sym+fmt(cv(rem))+' to go':'fully covered')+'</div>':'')
-      +plan
-      +'<div style="display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
-        +'<button onclick="openCommitModal('+c.id+')" style="'+btn+';background:rgba(68,138,255,0.12);color:var(--blue);border:1px solid rgba(68,138,255,0.3)">✏️ Edit</button>'
-        +(c.done?'':'<button onclick="addToCommitment('+c.id+')" style="'+btn+';background:rgba(34,197,94,0.12);color:var(--green);border:1px solid rgba(34,197,94,0.3)">➕ Saved</button>')
-        +'<button onclick="toggleCommitmentDone('+c.id+')" style="'+btn+';background:var(--bg3);color:var(--text2);border:1px solid var(--border2)">'+(c.done?'↩️ Reopen':'✅ Done')+'</button>'
-        +'<button onclick="deleteCommitment('+c.id+')" style="'+btn+';background:rgba(255,69,105,0.12);color:var(--red);border:1px solid rgba(255,69,105,0.3)">🗑️</button>'
+      +(saved>0?'<div style="height:3px;background:var(--bg3)"><div style="height:100%;width:'+pct+'%;background:var(--green)"></div></div>':'')
+      +'<div id="cmBody_'+c.id+'" style="display:'+(open?'block':'none')+';padding:10px 12px 12px">'
+        +'<div style="font-size:11px;color:var(--text3);font-weight:700">📅 '+formatDate(c.date)+(i.exact&&!c.done?' · '+i.exact:'')+(c.note?' · '+escHtml(c.note):'')+'</div>'
+        +(saved>0?'<div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:6px">🐷 '+sym+fmt(cv(saved))+' saved ('+pct+'%) · '+(rem>0?sym+fmt(cv(rem))+' to go':'fully covered')+'</div>':'')
+        +plan
+        +'<div style="display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
+          +'<button onclick="openCommitModal('+c.id+')" style="'+btn+';background:rgba(68,138,255,0.12);color:var(--blue);border:1px solid rgba(68,138,255,0.3)">✏️ Edit</button>'
+          +(c.done?'':'<button onclick="addToCommitment('+c.id+')" style="'+btn+';background:rgba(34,197,94,0.12);color:var(--green);border:1px solid rgba(34,197,94,0.3)">➕ Saved</button>')
+          +'<button onclick="toggleCommitmentDone('+c.id+')" style="'+btn+';background:var(--bg3);color:var(--text2);border:1px solid var(--border2)">'+(c.done?'↩️ Reopen':'✅ Done')+'</button>'
+          +'<button onclick="deleteCommitment('+c.id+')" style="'+btn+';background:rgba(255,69,105,0.12);color:var(--red);border:1px solid rgba(255,69,105,0.3)">🗑️</button>'
+        +'</div>'
       +'</div></div>';
   };
   var out=active.map(card).join('');
-  if(done.length)out+='<div style="font-size:10px;font-weight:900;letter-spacing:2px;color:var(--text3);margin:4px 0 8px">COMPLETED ('+done.length+')</div>'+done.map(card).join('');
+  if(done.length){
+    out+='<div onclick="toggleCommitDoneList()" style="cursor:pointer;font-size:10px;font-weight:900;letter-spacing:2px;color:var(--text3);margin:8px 0;display:flex;align-items:center;gap:6px"><span style="font-size:12px;letter-spacing:0">'+(_cmDoneOpen?'▾':'▸')+'</span>COMPLETED ('+done.length+')</div>';
+    if(_cmDoneOpen)out+=done.map(card).join('');
+  }
   rowsEl.innerHTML=out;
+  _cmApplyToggleUI();
 }
 
 // ======== SERVICE WORKER — Network-first, versioned cache ========
@@ -13866,7 +13971,9 @@ initGoogleDrive();
           <div style="font-size:12px;color:var(--text2);line-height:1.8">
             📌 <b style="color:var(--text)">Commitments Plan</b> — new section in Wealth, right after Saving Goals; add a commitment with name, amount and target date, and edit or delete it any time<br>
             ⏳ <b style="color:var(--text)">Smart days-left countdown</b> — under 30 days shows days, 30 days to 12 months shows months, 12 months and above shows years + months + days; overdue and due-today are flagged in red<br>
-            💡 <b style="color:var(--text)">Saving plan per commitment</b> — shows how much to set aside per day, week or month to be ready on time, with optional "saved so far" progress, ➕ Saved, ✅ Done / Reopen and a note<br>
+            💡 <b style="color:var(--text)">Saving plan per commitment</b> — shows how much to set aside per day, week or month to be ready on time, with optional "saved so far" progress, ✅ Done / Reopen and a note<br>
+            🐷 <b style="color:var(--text)">Add Savings sheet</b> — ➕ Saved opens a proper bottom sheet with target / saved / still-needed, 25% · 50% · Full quick buttons and a live preview of the new progress<br>
+            📂 <b style="color:var(--text)">Collapse &amp; expand</b> — each commitment is a compact row (name, amount, days left) that expands for details and actions; Expand all / Collapse all, a collapsible Commitments section and a collapsible Completed list keep long lists short<br>
             ✅ <b style="color:var(--text)">Affordability check</b> — summary of total still to pay, next due commitment, and whether payments due in the next 30 days are covered by your account balance<br>
             🔄 <b style="color:var(--text)">Backup, sync &amp; export</b> — commitments are included in backups, Drive sync, restore, Data Size breakdown and the Wealth Statement export
           </div>
