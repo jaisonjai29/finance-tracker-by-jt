@@ -2268,7 +2268,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;}
 <div class="modal-bg" id="txModal">
   <div class="modal">
     <div class="modal-handle"></div>
-    <div class="modal-title">💸 Add Transaction</div>
+    <div class="modal-title" id="txModalTitle">💸 Add Transaction</div>
     <div class="type-toggle">
       <div class="type-btn on inc" id="typeInc" onclick="setTxType('income')">📥 Income</div>
       <div class="type-btn exp" id="typeExp" onclick="setTxType('expense')">📤 Expense</div>
@@ -4448,6 +4448,7 @@ function getSelCatFromSelect(){
 }
 // ── Split-across-accounts (Add Transaction only — does not touch edit flow) ──
 var txSplitMode=false;
+var _splitEditId=null;
 var _passEditId=null;
 function txNoPass(){return state.transactions.filter(function(t){return !t.pass;});}
 function passAcctOpts(){return '<option value="">-- Select Account --</option>'+state.accounts.map(function(a){var i=ACCT_TYPES[a.type]||{emoji:'🏦'};return '<option value="'+a.id+'">'+i.emoji+' '+escHtml(a.name)+(a.type&&a.type!==a.name?' ['+a.type+']':'')+'</option>';}).join('');}
@@ -4623,6 +4624,14 @@ function updateSplitRemaining(){
 }
 function saveSplitTx(splits,totalDisplay,date,time,notes,cat,platform,payMethod,liabLink){
   var _kind=txType; // capture before closeModal('txModal') resets txType via resetTxForm()
+  var _editGid=_splitEditId; _splitEditId=null;
+  if(_editGid){
+    state.transactions.filter(function(t){return t.splitGroup===_editGid;}).forEach(function(t){
+      var oa=state.accounts.find(function(a){return String(a.id)===String(t.account);});
+      if(oa)oa.balance-=(t.type==='income'?t.amount:-t.amount);
+    });
+    state.transactions=state.transactions.filter(function(t){return t.splitGroup!==_editGid;});
+  }
   var rate=state.currencyRate||1;
   var member=getSelMember();
   var groupId='sp'+Date.now();
@@ -4650,7 +4659,7 @@ function saveSplitTx(splits,totalDisplay,date,time,notes,cat,platform,payMethod,
     if(monthSpent>limit){showToast('⚠️ '+cat+' budget exceeded by '+state.currSymbol+fmt(cv(monthSpent-limit))+'!','red');}
     else{var pct=Math.round(monthSpent/limit*100);if(pct>=80&&pct<100)showToast('⚠️ '+cat+' budget '+pct+'% used','yellow');}
   }
-  showToast('✅ Split into '+splits.length+' transactions','green');
+  showToast(_editGid?'✅ Split transaction updated':'✅ Split into '+splits.length+' transactions','green');
 }
 function saveTx(){
   const txKind=txType;
@@ -4666,6 +4675,7 @@ function saveTx(){
   const payMethod=txType==='expense'?(document.getElementById('txPayMethod')?.value||''):'';
   if(!amt||!date||!cat){showToast('Fill amount, date and category','yellow');return;}
   if(date>_localToday()){showToast('Future dates are not allowed','yellow');return;}
+  if(_splitEditId&&!txSplitMode){showToast('Keep Split ON while editing, or delete and re-add','yellow');return;}
   if(txSplitMode){
     const splits=getSplitRowsData();
     if(splits.length<2){showToast('Add at least 2 splits, or turn Split off','yellow');return;}
@@ -4737,6 +4747,7 @@ function setRecurToggle(val){
   }
 }
 function resetTxForm(){
+  _splitEditId=null;var _tt=document.getElementById('txModalTitle');if(_tt)_tt.textContent='💸 Add Transaction';
   document.getElementById('txAmt').value='';
   document.getElementById('txNotes').value='';
   var sel=document.getElementById('txCatSelect');if(sel)sel.value='';
@@ -5268,7 +5279,8 @@ function splitGroupTxHTML(tx, runBal){
   if(member)badges.push(`<span class="tx-badge" style="background:rgba(29,233,182,0.12);color:var(--teal);border:1px solid rgba(29,233,182,0.3)">👤 ${member}</span>`);
   const badgeRow=`<div class="tx-badges">${badges.join('')}</div>`;
   const emojiHtml=tx.emoji&&tx.emoji.startsWith('data:')?`<img src="${tx.emoji}" style="width:26px;height:26px;border-radius:6px;object-fit:cover">`:(tx.emoji||'🌀');
-  return`<div class="tx" onclick="showSplitBreakdown('${tx.splitGroup}')"><div class="tx-ico" style="background:${bg}">${emojiHtml}</div><div class="tx-body"><div class="tx-name">${tx.category}</div><div class="tx-meta">${formatDate(tx.date)}${tx.time?'<span style="font-size:calc(10px*var(--fs,1));color:var(--text3);margin-left:4px">· '+formatTxTime(tx.time)+'</span>':''}</div>${badgeRow}</div><div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;padding-top:2px"><div class="tx-amt" style="color:${col}">${tx.type==='income'?'＋':'－'}${state.currSymbol}${fmt(cv(tx.amount))}</div></div></div>`;
+  const _iBtn=` <span onclick="event.stopPropagation();showSplitInfo('${tx.splitGroup}')" title="Details" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:rgba(124,92,252,0.15);border:1px solid rgba(124,92,252,0.3);color:var(--accent);font-size:calc(9px*var(--fs,1));font-weight:900;cursor:pointer;flex-shrink:0;vertical-align:middle">ℹ</span>`;
+  return`<div class="tx" onclick="showSplitBreakdown('${tx.splitGroup}')"><div class="tx-ico" style="background:${bg}">${emojiHtml}</div><div class="tx-body"><div class="tx-name">${tx.category}</div><div class="tx-meta">${formatDate(tx.date)}${tx.time?'<span style="font-size:calc(10px*var(--fs,1));color:var(--text3);margin-left:4px">· '+formatTxTime(tx.time)+'</span>':''}${_iBtn}</div>${badgeRow}</div><div style="display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;padding-top:2px"><div class="tx-amt" style="color:${col}">${tx.type==='income'?'＋':'－'}${state.currSymbol}${fmt(cv(tx.amount))}</div></div></div>`;
 }
 function showSplitBreakdown(groupId){
   var parts=state.transactions.filter(function(t){return t.splitGroup===groupId;}).sort(function(a,b){return (a.splitIndex||0)-(b.splitIndex||0);});
@@ -5293,9 +5305,53 @@ function showSplitBreakdown(groupId){
     +'<div style="font-size:calc(11px*var(--fs,1));color:var(--text3);font-weight:700;margin-bottom:10px">'+parts[0].category+' · '+formatDate(parts[0].date)+'</div>'
     +'<div>'+rowsHtml+'</div>'
     +'<div style="display:flex;justify-content:space-between;padding-top:10px;margin-top:4px"><span style="font-size:calc(13px*var(--fs,1));font-weight:900;color:var(--text)">Total</span><span style="font-size:calc(14px*var(--fs,1));font-weight:900;color:var(--text)">'+state.currSymbol+fmt(cv(total))+'</span></div>'
-    +'<button class="btn-cancel" style="margin-top:14px;color:#ef4444;border-color:rgba(239,68,68,0.3)" onclick="deleteSplitGroup(\''+groupId+'\')">🗑️ Delete This Transaction</button>'
+    +'<button class="btn-go" style="margin-top:14px" onclick="closeModal(\'splitBreakdownModal\');editSplitGroup(\''+groupId+'\')">✏️ Edit</button>'
+    +'<button class="btn-cancel" style="margin-top:8px;color:#ef4444;border-color:rgba(239,68,68,0.3)" onclick="deleteSplitGroup(\''+groupId+'\')">🗑️ Delete This Transaction</button>'
     +'<button class="btn-cancel" onclick="closeModal(\'splitBreakdownModal\')" style="margin-top:8px">✕ Close</button></div>';
   m.classList.add('on');
+}
+function splitBaseNotes(n){return String(n||'').replace(/(?:\s\u2014\s)?Split \d+\/\d+ of .*$/,'').trim();}
+function showSplitInfo(gid){
+  var p=state.transactions.find(function(t){return t.splitGroup===gid;});
+  if(!p)return;
+  var n=state.transactions.filter(function(t){return t.splitGroup===gid;}).length;
+  showTxDescInfo(p.category,p.category,formatDate(p.date),splitBaseNotes(p.notes)||('Split across '+n+' accounts'),p.platform||'',p.payMethod||'');
+}
+function editSplitGroup(groupId){
+  var parts=state.transactions.filter(function(t){return t.splitGroup===groupId;}).sort(function(a,b){return (a.splitIndex||0)-(b.splitIndex||0);});
+  if(!parts.length)return;
+  var first=parts[0], rate=state.currencyRate||1;
+  showModal('txModal');
+  _splitEditId=groupId;
+  setTxType(first.type);
+  var ttl=document.getElementById('txModalTitle');if(ttl)ttl.textContent='✏️ Edit Split Transaction';
+  var sel=document.getElementById('txCatSelect');
+  if(sel){
+    if(first.category&&sel.value!==first.category){
+      if(!Array.prototype.some.call(sel.options,function(o){return o.value===first.category;})){var o=document.createElement('option');o.value=first.category;o.textContent=first.category;sel.appendChild(o);}
+      sel.value=first.category;
+    }
+  }
+  document.getElementById('txDate').value=first.date;
+  document.getElementById('txTime').value=first.time||'';
+  document.getElementById('txNotes').value=splitBaseNotes(first.notes);
+  var pl=document.getElementById('txPlatform');if(pl)pl.value=first.platform||'';
+  var pm=document.getElementById('txPayMethod');if(pm)pm.value=first.payMethod||'';
+  var chips=document.querySelectorAll('#memberChips .chip');
+  if(chips.length){var mem=first.member||'Self';var hit=false;chips.forEach(function(c){var on=c.dataset.member===mem;if(on)hit=true;c.classList.toggle('on',on);});if(!hit)chips[0].classList.add('on');}
+  resetSplitRows();
+  var rows=document.getElementById('splitRows'), sum=0;
+  parts.forEach(function(t){
+    addSplitRow();
+    var r=rows.lastElementChild, v=parseFloat((t.amount*rate).toFixed(2));
+    r.querySelector('.split-acct').value=t.account||'';
+    r.querySelector('.split-amt').value=v;
+    sum+=v;
+  });
+  document.getElementById('txAmt').value=parseFloat(sum.toFixed(2));
+  setSplitToggle(true);
+  updateSplitRemaining();
+  checkTxBudgetWarning();
 }
 function deleteSplitGroup(groupId){
   var parts=state.transactions.filter(function(t){return t.splitGroup===groupId;});
