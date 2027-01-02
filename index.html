@@ -15256,7 +15256,23 @@ SELECTS.forEach(function(s){
   var sel=$(s[0]);if(!sel)return;
   var row=document.createElement('div');row.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px';
   sel.parentNode.insertBefore(row,sel.nextSibling);sel._chips=row;
-  function draw(){var x=row.scrollLeft;chips(sel,s[1]);row.scrollLeft=x;}
+  // dropdown with icons; the real <select> stays hidden and still holds the value
+  var btn=document.createElement('div');btn.className='field-input bi-dd';btn.setAttribute('role','button');btn.tabIndex=0;
+  btn.style.cssText='display:flex;align-items:center;gap:10px;cursor:pointer';
+  var list=document.createElement('div');list.className='bi-list';
+  list.style.cssText='display:none;max-height:260px;overflow-y:auto;margin-top:6px;border:1px solid var(--border2);border-radius:12px;background:var(--bg3)';
+  sel.style.display='none';sel.parentNode.insertBefore(btn,row);sel.parentNode.insertBefore(list,row);
+  function line(o){return (o.value?html(valueFor(s[1],o.value),26):'')+'<span>'+esc(o.value||o.text)+'</span>';}
+  function draw(){
+    var x=row.scrollLeft;chips(sel,s[1]);row.scrollLeft=x;
+    var o=sel.options[sel.selectedIndex];
+    btn.innerHTML=(o?line(o):'<span>-- Select --</span>')+'<span style="margin-left:auto">▾</span>';
+    list.style.display='none';
+    list.innerHTML=Array.prototype.map.call(sel.options,function(o){return '<div data-v="'+esc(o.value)+'" style="display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;font-weight:700;color:var(--text);'+(o.value===sel.value?'background:rgba(124,92,252,0.18)':'')+'">'+line(o)+'</div>';}).join('');
+  }
+  btn.onclick=function(){list.style.display=list.style.display==='none'?'block':'none';};
+  btn.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();btn.onclick();}};
+  list.onclick=function(e){var c=e.target.closest('[data-v]');if(!c)return;sel.value=c.getAttribute('data-v');sel.dispatchEvent(new Event('change',{bubbles:true}));};
   Object.defineProperty(sel,'value',{configurable:true,get:function(){return proto.get.call(sel);},set:function(v){proto.set.call(sel,v);draw();}});
   row.onclick=function(e){var c=e.target.closest('[data-v]');if(!c)return;var v=c.getAttribute('data-v');sel.value=sel.value===v?'':v;sel.dispatchEvent(new Event('change',{bubbles:true}));};
   sel.addEventListener('change',draw);
