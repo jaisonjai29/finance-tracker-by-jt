@@ -3207,7 +3207,7 @@ function getPlatforms(){
     {name:'Zepto',emoji:'⚡'},{name:'Blinkit',emoji:'💛'},{name:'Swiggy',emoji:'🧡'},
     {name:'Zomato',emoji:'❤️'},{name:'Swiggy Instamart',emoji:'🟠'},{name:'Dunzo',emoji:'🚴'},
     {name:'PharmEasy',emoji:'💊'},{name:'1mg',emoji:'🩺'},{name:'BookMyShow',emoji:'🎬'},
-    {name:'MakeMyTrip',emoji:'✈️'},{name:'IRCTC',emoji:'🚆'},
+    {name:'MakeMyTrip',emoji:'✈️'},{name:'RailOne',emoji:'🚆'},
     {name:'Ola',emoji:'🚕'},{name:'Uber',emoji:'🚗'},{name:'Rapido',emoji:'🛵'},
     {name:'Paytm',emoji:'💙'},{name:'PhonePe',emoji:'🔵'},
     {name:'mStock',emoji:'📊'},{name:'Zerodha',emoji:'🟦'},
@@ -7475,7 +7475,7 @@ function renderIconManagerList(){
 }
 
 // ── CUSTOM PLATFORMS ──────────────────────────────────────────────────────
-var _builtInPlatNames=['Offline / Store','Online / Website','Amazon','Flipkart','Meesho','Myntra','Nykaa','Reliance / JioMart','DMart','BigBasket','Zepto','Blinkit','Swiggy','Zomato','Swiggy Instamart','Dunzo','PharmEasy','1mg','BookMyShow','MakeMyTrip','IRCTC','Ola','Uber','Rapido','Paytm','PhonePe','mStock','Zerodha','Groww','Angel One','Other'];
+var _builtInPlatNames=['Offline / Store','Online / Website','Amazon','Flipkart','Meesho','Myntra','Nykaa','Reliance / JioMart','DMart','BigBasket','Zepto','Blinkit','Swiggy','Zomato','Swiggy Instamart','Dunzo','PharmEasy','1mg','BookMyShow','MakeMyTrip','RailOne','Ola','Uber','Rapido','Paytm','PhonePe','mStock','Zerodha','Groww','Angel One','Other'];
 function renderCustomPlatformsList(){
   var wrap=document.getElementById('customPlatformsList');
   if(!wrap) return;
@@ -7488,7 +7488,7 @@ function renderCustomPlatformsList(){
     {name:'Zepto',emoji:'⚡'},{name:'Blinkit',emoji:'💛'},{name:'Swiggy',emoji:'🧡'},
     {name:'Zomato',emoji:'❤️'},{name:'Swiggy Instamart',emoji:'🟠'},{name:'Dunzo',emoji:'🚴'},
     {name:'PharmEasy',emoji:'💊'},{name:'1mg',emoji:'🩺'},{name:'BookMyShow',emoji:'🎬'},
-    {name:'MakeMyTrip',emoji:'✈️'},{name:'IRCTC',emoji:'🚆'},
+    {name:'MakeMyTrip',emoji:'✈️'},{name:'RailOne',emoji:'🚆'},
     {name:'Ola',emoji:'🚕'},{name:'Uber',emoji:'🚗'},{name:'Rapido',emoji:'🛵'},
     {name:'Paytm',emoji:'💙'},{name:'PhonePe',emoji:'🔵'},
     {name:'mStock',emoji:'📊'},{name:'Zerodha',emoji:'🟦'},
@@ -15049,6 +15049,229 @@ function rcUpdateResult(){
   }
   el.innerHTML=h;
 }
+</script>
+<script>
+// ======== BRAND ICONS — platforms & payment methods ========
+(function(){
+// [key,label,group,domain,colour,badge text,extra match words]
+var B=[
+['amazon','Amazon','shop','amazon.in','#232f3e','a'],['flipkart','Flipkart','shop','flipkart.com','#2874f0','F'],['meesho','Meesho','shop','meesho.com','#9f2089','M'],['myntra','Myntra','shop','myntra.com','#ff3f6c','M'],['ajio','AJIO','shop','ajio.com','#2c4152','AJ'],['nykaa','Nykaa','shop','nykaa.com','#fc2779','N'],['tatacliq','Tata CLiQ','shop','tatacliq.com','#a8174c','TC'],['croma','Croma','shop','croma.com','#00a19a','C'],['decathlon','Decathlon','shop','decathlon.in','#0082c3','D'],['lenskart','Lenskart','shop','lenskart.com','#000042','LK'],
+['jiomart','JioMart','grocery','jiomart.com','#0078ad','JM',['reliance']],['dmart','DMart','grocery','dmart.in','#007a3d','DM'],['bigbasket','BigBasket','grocery','bigbasket.com','#689f38','BB'],['zepto','Zepto','grocery','zeptonow.com','#3c006b','Z'],['blinkit','Blinkit','grocery','blinkit.com','#c9a400','bl'],['instamart','Swiggy Instamart','grocery','swiggy.com','#fc8019','IM',['instamart']],
+['swiggy','Swiggy','food','swiggy.com','#fc8019','SW'],['zomato','Zomato','food','zomato.com','#e23744','Z'],['dominos',"Domino's",'food','dominos.co.in','#006491','D',['dominos']],['mcdonalds',"McDonald's",'food','mcdonaldsindia.com,mcdelivery.co.in,mcdonalds.com','#bd0017','Mc',['mcdonalds']],['starbucks','Starbucks','food','starbucks.in','#00704a','SB'],
+['makemytrip','MakeMyTrip','travel','makemytrip.com','#0a6ed1','MT'],['irctc','RailOne','travel','irctc.co.in,irctc.com','#213d77','R1',['irctc']],['redbus','redBus','travel','redbus.in','#d84e55','rb'],['ola','Ola','travel','olacabs.com,olawebcdn.com','#5a6b00','Ola'],['uber','Uber','travel','uber.com','#000000','U'],['rapido','Rapido','travel','rapido.bike','#b08f00','R'],['indigo','IndiGo','travel','goindigo.in','#001b94','6E'],
+['bookmyshow','BookMyShow','fun','in.bookmyshow.com','#c4242d','bms'],['netflix','Netflix','fun','netflix.com','#b20710','N'],['hotstar','JioHotstar','fun','hotstar.com','#0f1a5c','JH',['hotstar']],['spotify','Spotify','fun','spotify.com','#148a3d','S'],
+['pharmeasy','PharmEasy','health','pharmeasy.in','#10847e','PE'],['1mg','1mg','health','1mg.com','#d6503f','1mg'],['apollo','Apollo Pharmacy','health','apollopharmacy.in','#02475b','AP',['apollo']],
+['jio','Jio','bills','jio.com','#0a2885','Jio'],['airtel','Airtel','bills','airtel.in','#e40000','A'],['vi','Vi','bills','myvi.in','#b3002d','Vi'],
+['zerodha','Zerodha','invest','zerodha.com','#387ed1','Ze'],['groww','Groww','invest','groww.in','#00936c','G'],['angelone','Angel One','invest','angelone.in','#2d3ec7','AO'],['mstock','mStock','invest','mstock.com','#d35400','mS'],['upstox','Upstox','invest','upstox.com','#5b298c','Up'],
+['gpay','Google Pay','upi','pay.google.com','#1a73e8','GP',['gpay']],['phonepe','PhonePe','upi','phonepe.com','#5f259f','Pe'],['paytm','Paytm','upi','paytm.com','#002970','Pay'],['upi','UPI / BHIM','upi','npci.org.in','#097939','UPI',['upi','bhim']],['cred','CRED','upi','cred.club','#111111','CR'],['amazonpay','Amazon Pay','upi','amazonpay.in','#232f3e','aP'],
+['hdfc','HDFC Bank','bank','hdfcbank.com,hdfc.bank.in','#004c8f','HD',['hdfc']],['icici','ICICI Bank','bank','icicibank.com,icici.bank.in','#ae282e','IC',['icici']],['sbi','SBI','bank','sbi.bank.in,onlinesbi.sbi,sbi.co.in','#22409a','SBI',['state bank']],['axis','Axis Bank','bank','axis.bank.in,axisbank.com','#97144d','AX',['axis']],['kotak','Kotak Bank','bank','kotak.bank.in,kotak.com','#c8102e','KM',['kotak']],['pnb','PNB','bank','pnb.bank.in,pnbindia.in','#a20a3a','PNB'],['bob','Bank of Baroda','bank','bankofbaroda.in','#d9531e','BoB'],['canara','Canara Bank','bank','canarabank.com','#0077b6','CB',['canara']],['union','Union Bank','bank','unionbankofindia.bank.in,unionbankofindia.co.in','#c0212b','UB'],['idfc','IDFC FIRST Bank','bank','idfcfirstbank.com','#9d1d27','IDF',['idfc']],['indusind','IndusInd Bank','bank','indusind.bank.in,indusind.com','#98272a','IN',['indusind']],['yes','YES Bank','bank','yes.bank.in,yesbank.in','#00518f','YES'],['federal','Federal Bank','bank','federal.bank.in,federalbank.co.in','#003d7c','FB'],['au','AU Bank','bank','aubank.in','#6d2a77','AU',['au small finance']],['idbi','IDBI Bank','bank','idbi.bank.in,idbibank.in','#00836c','ID',['idbi']],
+['visa','Visa','card','visa.co.in','#1a1f71','V'],['mastercard','Mastercard','card','mastercard.co.in','#cf4a00','MC'],['rupay','RuPay','card','rupay.co.in','#097a44','Ru'],['amex','American Express','card','americanexpress.com','#006fcf','AX',['amex']]
+];
+var GROUPS={shop:'Shopping',grocery:'Grocery',food:'Food',travel:'Travel',fun:'Entertainment',health:'Health',bills:'Mobile & Net',invest:'Investing',upi:'UPI apps',bank:'Banks',card:'Card networks'};
+var PAY=['upi','bank','card'];
+var MAP={},WORDS=[];
+B.forEach(function(b){MAP[b[0]]=b;[b[1]].concat(b[6]||[]).forEach(function(w){WORDS.push([w.toLowerCase(),b[0]]);});});
+MAP.bhim=MAP.upi; // icons saved earlier as BHIM
+WORDS.sort(function(a,b){return b[0].length-a[0].length;});
+var EMOJIS='🏪 🌐 📦 🛒 🛍️ 👗 💄 🥦 🍔 🍕 ☕ 🎬 ✈️ 🚆 🚕 🛵 ⛽ 💊 🩺 📱 💡 📊 🎓 🎁 💵 💳 🏦 👛 🔷 🧾 🪙 🌀'.split(' ');
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function match(name){var n=' '+String(name).toLowerCase().replace(/'/g,'').replace(/[^a-z0-9]+/g,' ')+' ';
+  for(var i=0;i<WORDS.length;i++)if(n.indexOf(' '+WORDS[i][0]+' ')>-1)return 'b:'+WORDS[i][1];return '';}
+function store(){if(!state.brandIcons)state.brandIcons={plat:{},pay:{}};return state.brandIcons;}
+function online(){return state.brandLogos!==false;}
+function valueFor(kind,name){
+  var v=store()[kind][name]||match(name);if(v)return v;
+  if(kind==='pay')return 'e:'+(_pmIcons[name]||'💳');
+  var p=getPlatforms().concat(state.customPlatforms||[]).find(function(x){return x.name===name;});
+  return 'e:'+(p?p.emoji:'🛒');
+}
+// try several sources for every domain and keep the largest (sharpest) image
+var BEST={},PROBED={};
+function oldUrl(d){return 'https://www.google.com/s2/favicons?sz=64&domain='+d.split(',')[0];}
+function probe(d){
+  if(PROBED[d]||d==='npci.org.in')return;PROBED[d]=1; // UPI keeps the original source
+  var urls=[];d.split(',').forEach(function(x){urls.push('https://www.google.com/s2/favicons?sz=128&domain='+x,'https://'+x+'/apple-touch-icon.png','https://www.'+x+'/apple-touch-icon.png','https://icons.duckduckgo.com/ip3/'+x+'.ico');});
+  urls.forEach(function(u){var im=new Image();im.referrerPolicy='no-referrer';
+    im.onload=function(){var w=im.naturalWidth,h=im.naturalHeight;
+      if(w<24||w>h*1.3||h>w*1.3||(BEST[d]&&BEST[d].w>=w))return; // 16px = blurry / "no logo" globe
+      BEST[d]={u:u,w:w};
+      document.querySelectorAll('img[data-d="'+d+'"]').forEach(function(el){el.src=u;});};
+    im.src=u;});
+}
+// Brands with no usable website icon: take the official app's icon from Apple's App Store
+var APPS={ // key:[search words or app id, publisher/app name must match]
+ meesho:['meesho',/meesho|fashnear/i],ola:['ola cabs',/ani technologies|^ola\b/i],amazonpay:['amazon india',/amazon|amzn/i],
+ hdfc:['hdfc bank mobilebanking',/hdfc bank/i],axis:['axis mobile bank',/axis bank/i],bob:['bob world',/bank of baroda/i],
+ union:['union bank of india vyom',/union bank of india/i],federal:['federal bank fedmobile',/federal bank/i],
+ yes:['yes bank iris',/yes bank/i],idbi:['idbi bank go mobile',/idbi/i],irctc:[6473384334,/railone/i]};
+var APPKEY='ft_brand_appicons',ASKED={};
+function saved(){try{return JSON.parse(localStorage.getItem(APPKEY))||{};}catch(e){return {};}}
+function useApp(k,u){var d=MAP[k][3];BEST[d]={u:u,w:9999};
+  document.querySelectorAll('img[data-d="'+d+'"]').forEach(function(el){el.src=u;});}
+function appIcon(k){
+  var a=APPS[k];if(!a||ASKED[k])return;ASKED[k]=1;
+  var hit=saved()[k];if(hit){useApp(k,hit);return;}
+  var q=typeof a[0]==='number'?'lookup?id='+a[0]+'&country=in':'search?country=in&entity=software&limit=10&term='+encodeURIComponent(a[0]);
+  fetch('https://itunes.apple.com/'+q,{referrerPolicy:'no-referrer',credentials:'omit'}).then(function(r){return r.json();}).then(function(j){
+    var x=(j.results||[]).find(function(r){return a[1].test(r.sellerName||'')||a[1].test(r.artistName||'')||a[1].test(r.trackName||'');});
+    var u=x&&(x.artworkUrl512||x.artworkUrl100);
+    if(!u||!/^https:\/\/[a-z0-9.-]+\.mzstatic\.com\/[^"'<>\s]+$/i.test(u))return;
+    var c=saved();c[k]=u;try{localStorage.setItem(APPKEY,JSON.stringify(c));}catch(e){}
+    useApp(k,u);
+  }).catch(function(){ASKED[k]=0;});
+}
+window.biLoad=function(im){if(im.naturalWidth<24)im.style.opacity=0;else im.style.opacity=1;};
+function html(v,size){
+  var box='display:inline-flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;vertical-align:middle;width:'+size+'px;height:'+size+'px;border-radius:'+Math.round(size*.28)+'px;overflow:hidden;';
+  if(v.indexOf('data:image/')===0)return '<span style="'+box+'background:#fff"><img src="'+esc(v)+'" alt="" style="width:100%;height:100%;object-fit:contain"></span>';
+  var b=v.indexOf('b:')===0&&MAP[v.slice(2)];
+  if(!b)return '<span style="'+box+'font-size:'+Math.round(size*.75)+'px">'+esc(v.replace(/^e:/,''))+'</span>';
+  var img='';
+  if(online()){appIcon(b[0]);probe(b[3]);img='<img src="'+(BEST[b[3]]?BEST[b[3]].u:oldUrl(b[3]))+'" data-d="'+b[3]+'" alt="" referrerpolicy="no-referrer" onload="biLoad(this)" onerror="this.style.opacity=0" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0">';}
+  return '<span style="'+box+'background:'+b[4]+';color:#fff;font-weight:900;font-family:Arial,sans-serif;font-size:'+Math.round(size*(b[5].length>2?.34:.44))+'px">'+esc(b[5])+img+'</span>';
+}
+
+// IRCTC is now RailOne: carry saved entries over so history still matches
+var MOVED=new WeakSet();
+function toRailOne(){
+  if(typeof state!=='object'||!state||!Array.isArray(state.transactions)||MOVED.has(state.transactions))return;
+  MOVED.add(state.transactions);
+  function ren(v){return v==='IRCTC'?'RailOne':v;}
+  state.transactions.concat(state.recurring||[]).forEach(function(t){if(t&&t.platform==='IRCTC')t.platform='RailOne';});
+  if(state.hiddenPlatforms)state.hiddenPlatforms=state.hiddenPlatforms.map(ren);
+  if(state.customPlatforms)state.customPlatforms=state.customPlatforms.filter(function(p){return p.name!=='IRCTC'&&p.name!=='RailOne';});
+  var bi=state.brandIcons;if(bi&&bi.plat&&bi.plat.IRCTC){bi.plat.RailOne=bi.plat.IRCTC;delete bi.plat.IRCTC;}
+}
+var gp=getPlatforms;getPlatforms=function(){toRailOne();return gp();};
+toRailOne();
+
+// ── Picker modal ──
+var target=null;
+var modal=document.createElement('div');modal.className='modal-bg';modal.id='brandPickerModal';
+modal.innerHTML='<div class="modal" style="max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden">'
+ +'<div class="modal-handle"></div><div class="modal-title" id="bpTitle">Pick Icon</div>'
+ +'<input type="text" class="field-input" id="bpSearch" placeholder="🔍 Search HDFC, Swiggy…" style="margin-bottom:8px">'
+ +'<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn-go" id="bpUpload" style="flex:1;margin:0;padding:9px 6px">🖼️ Upload image</button><button class="btn-cancel" id="bpReset" style="flex:1;margin:0;padding:9px 6px">↩️ Default</button></div>'
+ +'<label style="display:flex;gap:8px;align-items:center;font-size:calc(11px*var(--fs,1));color:var(--text3);font-weight:700;margin-bottom:8px"><input type="checkbox" id="bpOnline"> Load real logos from the internet</label>'
+ +'<input type="file" id="bpFile" accept="image/*" style="display:none">'
+ +'<div id="bpGrid" style="overflow-y:auto;flex:1 1 auto;min-height:120px"></div>'
+ +'<button class="btn-cancel" id="bpClose" style="margin-top:10px;flex-shrink:0">✕ Cancel</button></div>';
+document.body.appendChild(modal);
+function $(id){return document.getElementById(id);}
+function cell(v,label){return '<div data-v="'+esc(v)+'" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;cursor:pointer;background:var(--bg3);border:1px solid var(--border)">'+html(v,34)+(label?'<span style="font-size:calc(10px*var(--fs,1));font-weight:700;color:var(--text2);text-align:center;line-height:1.15">'+esc(label)+'</span>':'')+'</div>';}
+function section(title,cells){return '<div style="font-size:calc(11px*var(--fs,1));font-weight:900;color:var(--text3);margin:8px 0 6px">'+title+'</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+cells+'</div>';}
+function grid(){
+  var q=$('bpSearch').value.trim().toLowerCase();
+  var order=Object.keys(GROUPS);
+  if(target.kind==='pay')order.sort(function(a,b){return (PAY.indexOf(b)>-1)-(PAY.indexOf(a)>-1);});
+  var h=order.map(function(g){var list=B.filter(function(b){return b[2]===g&&(!q||(b[1]+' '+GROUPS[g]).toLowerCase().indexOf(q)>-1);});
+    return list.length?section(GROUPS[g],list.map(function(b){return cell('b:'+b[0],b[1]);}).join('')):'';}).join('');
+  if(!q)h+=section('Emoji',EMOJIS.map(function(e){return cell('e:'+e,'');}).join(''));
+  $('bpGrid').innerHTML=h||'<div style="text-align:center;color:var(--text3);padding:20px">No brand found. Use Upload image.</div>';
+}
+function refresh(){
+  renderCustomPlatformsList();renderCustomPayList();
+  SELECTS.forEach(function(s){chips($(s[0]),s[1]);});
+}
+function apply(v){
+  if(v)store()[target.kind][target.name]=v;else delete store()[target.kind][target.name];
+  saveState();refresh();closeModal('brandPickerModal');
+}
+function open(kind,name){
+  target={kind:kind,name:name};$('bpTitle').textContent='🎨 Icon for '+name;
+  $('bpSearch').value='';$('bpOnline').checked=online();grid();showModal('brandPickerModal');
+}
+$('bpSearch').oninput=grid;
+$('bpOnline').onchange=function(){state.brandLogos=this.checked;saveState();grid();refresh();};
+$('bpReset').onclick=function(){apply('');};
+$('bpClose').onclick=function(){closeModal('brandPickerModal');};
+$('bpUpload').onclick=function(){$('bpFile').click();};
+$('bpFile').onchange=function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  var url=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){var c=document.createElement('canvas');c.width=c.height=64;
+    var k=Math.min(64/(im.width||64),64/(im.height||64)),w=(im.width||64)*k,h=(im.height||64)*k;
+    c.getContext('2d').drawImage(im,(64-w)/2,(64-h)/2,w,h);URL.revokeObjectURL(url);apply(c.toDataURL('image/png'));};
+  im.onerror=function(){URL.revokeObjectURL(url);showToast('Could not read that image','red');};
+  im.src=url;
+};
+$('bpGrid').onclick=function(e){var c=e.target.closest('[data-v]');if(c)apply(c.getAttribute('data-v'));};
+modal.addEventListener('click',function(e){if(e.target===modal)closeModal(modal.id);});
+
+// ── Settings lists: tappable icon + quick add ──
+function quickAdd(kind,wrap){
+  var have=(kind==='pay'?getPaymentMethods():getPlatforms().map(function(p){return p.name;})).map(match);
+  var list=B.filter(function(b){return (PAY.indexOf(b[2])>-1)===(kind==='pay')&&have.indexOf('b:'+b[0])<0;});
+  if(!list.length)return;
+  var d=document.createElement('details');d.style.marginBottom='8px';d.open=!!quickOpen[kind];
+  d.ontoggle=function(){quickOpen[kind]=d.open;};
+  d.innerHTML='<summary style="cursor:pointer;font-size:calc(12px*var(--fs,1));font-weight:900;color:var(--accent);padding:6px 0">⚡ Quick add popular '+(kind==='pay'?'banks, UPI & cards':'brands')+'</summary><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+list.map(function(b){return cell(b[0],b[1]);}).join('')+'</div>';
+  d.onclick=function(e){var c=e.target.closest('[data-v]');if(!c)return;e.stopPropagation();add(kind,MAP[c.getAttribute('data-v')]);};
+  // cells above use the key as data-v, so draw their icons from the brand
+  d.querySelectorAll('[data-v]').forEach(function(c){c.firstChild.outerHTML=html('b:'+c.getAttribute('data-v'),34);});
+  wrap.insertBefore(d,wrap.firstChild);
+}
+var quickOpen={};
+function add(kind,b){
+  var name=b[1];
+  if(kind==='pay'){
+    state.hiddenPayMethods=(state.hiddenPayMethods||[]).filter(function(n){return n!==name;});
+    if(!state.customPaymentMethods)state.customPaymentMethods=[];
+    if(state.customPaymentMethods.indexOf(name)<0&&_builtInPayMethods.indexOf(name)<0)state.customPaymentMethods.push(name);
+  }else{
+    state.hiddenPlatforms=(state.hiddenPlatforms||[]).filter(function(n){return match(n)!=='b:'+b[0];});
+    if(!state.customPlatforms)state.customPlatforms=[];
+    if(_builtInPlatNames.indexOf(name)<0&&!getPlatforms().some(function(p){return match(p.name)==='b:'+b[0];}))state.customPlatforms.push({name:name,emoji:'🛒'});
+  }
+  saveState();refresh();showToast(name+' added','green');
+}
+function decorate(kind,id){
+  var wrap=$(id);if(!wrap)return;
+  Array.prototype.slice.call(wrap.children,1).forEach(function(row){
+    var left=row.firstElementChild,ico=left&&left.children[0],label=left&&left.children[1];if(!label)return;
+    var name=label.textContent;
+    ico.style.cssText='display:inline-flex;cursor:pointer';ico.title='Change icon';ico.innerHTML=html(valueFor(kind,name),30);
+    ico.onclick=function(e){e.stopPropagation();open(kind,name);};
+    var edit=document.createElement('span');edit.textContent='✏️';edit.title='Change icon';edit.style.cssText='cursor:pointer;margin-left:auto;padding:0 8px';edit.onclick=ico.onclick;
+    row.insertBefore(edit,row.children[1]);
+  });
+  quickAdd(kind,wrap);
+}
+var rp=renderCustomPlatformsList,ry=renderCustomPayList;
+renderCustomPlatformsList=function(){rp();decorate('plat','customPlatformsList');};
+renderCustomPayList=function(){ry();decorate('pay','customPayList');};
+
+// ── Icon chips under the dropdowns (a <select> cannot show images) ──
+var SELECTS=[['txPlatform','plat'],['txPayMethod','pay'],['editTxPlatform','plat'],['editTxPayMethod','pay'],['recurPlatform','plat'],['recurPayMethod','pay']];
+function chips(sel,kind){
+  var row=sel._chips;
+  row.innerHTML=Array.prototype.filter.call(sel.options,function(o){return o.value;}).map(function(o){
+    var on=o.value===sel.value;
+    return '<div data-v="'+esc(o.value)+'" style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 58px;padding:6px 2px;border-radius:12px;cursor:pointer;background:var(--bg3);border:2px solid '+(on?'var(--accent)':'var(--border)')+'">'+html(valueFor(kind,o.value),30)+'<span style="font-size:calc(9px*var(--fs,1));font-weight:700;color:var(--text2);max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(o.value)+'</span></div>';
+  }).join('');
+}
+var proto=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+SELECTS.forEach(function(s){
+  var sel=$(s[0]);if(!sel)return;
+  var row=document.createElement('div');row.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px';
+  sel.parentNode.insertBefore(row,sel.nextSibling);sel._chips=row;
+  function draw(){var x=row.scrollLeft;chips(sel,s[1]);row.scrollLeft=x;}
+  Object.defineProperty(sel,'value',{configurable:true,get:function(){return proto.get.call(sel);},set:function(v){proto.set.call(sel,v);draw();}});
+  row.onclick=function(e){var c=e.target.closest('[data-v]');if(!c)return;var v=c.getAttribute('data-v');sel.value=sel.value===v?'':v;sel.dispatchEvent(new Event('change',{bubbles:true}));};
+  sel.addEventListener('change',draw);
+  new MutationObserver(draw).observe(sel,{childList:true});
+  draw();
+});
+
+// ── Transaction details popup ──
+var info=showTxDescInfo;
+showTxDescInfo=function(cat,u,date,notes,platform,payMethod){
+  info(cat,u,date,notes,platform,payMethod);
+  if(platform)$('txDescInfoPlatform').innerHTML=html(valueFor('plat',platform),20)+' '+esc(platform);
+  if(payMethod)$('txDescInfoPayMethod').innerHTML=html(valueFor('pay',payMethod),20)+' '+esc(payMethod);
+};
+})();
 </script>
 </body>
 </html>
